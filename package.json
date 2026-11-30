@@ -1,0 +1,22 @@
+{
+  "name": "vyaguta-core-qa",
+  "private": true,
+  "description": "QA assets for Vyaguta HRIS — L&D Certifications (AI Literacy program)",
+  "scripts": {
+    "login:as": "node --no-warnings scripts/login-as.mts",
+    "test:api": "playwright test --project=api",
+    "test:api:list": "playwright test --project=api --list",
+    "test:db": "playwright test --project=db",
+    "test:db:list": "playwright test --project=db --list",
+    "typecheck": "tsc --noEmit",
+    "db:ping": "node --no-warnings scripts/db-ping.mts",
+    "db:schema": "node --no-warnings scripts/db-schema.mts",
+    "trace": "node --no-warnings scripts/check-traceability.mts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "mysql2": "^3.24.6",
+    "typescript": "^7.0.2"
+  }
+}

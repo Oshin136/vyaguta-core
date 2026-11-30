@@ -1,0 +1,14 @@
+# Browser API captures can contain tokens and personal data — never commit them
+api-captures/
+*.har
+
+# Saved sign-in sessions for API tests — these are live credentials
+.auth/
+
+# Dependencies and Playwright output
+node_modules/
+test-results/
+playwright-report/
+
+# Local secrets (tokens) — copy from .env.example
+.env
