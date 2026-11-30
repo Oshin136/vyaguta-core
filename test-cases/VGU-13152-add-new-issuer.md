@@ -26,10 +26,10 @@
 | 2.1 | Submit with empty issuer name | Open modal → Leave name blank → Submit | Validation error shown: issuer name is required |
 | 2.2 | Submit with whitespace-only name | Enter "   " as issuer name → Submit | Treated as empty; validation error shown |
 | 2.3 | Submit with duplicate issuer name | Enter a name that already exists → Submit | Validation error shown indicating duplicate issuer |
-| 2.4 | Duplicate name check is case-insensitive | Enter existing name in different case (e.g. "AWS" vs "aws") → Submit | Duplicate error shown if backend treats as duplicate |
+| 2.4 | Duplicate name check is case-insensitive | Enter existing name in different case (e.g. "AWS" vs "aws") → Submit | Duplicate error shown if backend treats as duplicate (blocked by G2) |
 | 2.5 | Valid unique issuer name accepted | Enter a new unique name → Submit | No validation error; issuer created |
 | 2.6 | Issuer name with special characters | Enter "AWS & Co." or similar → Submit | Accepted and stored correctly |
-| 2.7 | Very long issuer name | Enter a name exceeding max character limit → Submit | Appropriate error or input is capped at the limit |
+| 2.7 | Very long issuer name | Enter a name exceeding max character limit → Submit | Appropriate error or input is capped at the limit (blocked by G1) |
 
 ---
 
@@ -91,6 +91,27 @@
 | 7.3 | Issuer with logo — logo renders correctly in Filter by Issuer dropdown | Create issuer with PNG logo → Open Filter by Issuer | Logo displayed next to issuer name in dropdown |
 | 7.4 | Issuer without logo — placeholder shown consistently in all locations | Create issuer without image → Check Filter by Issuer and Add New Certification modal | Consistent placeholder/blank shown in both locations |
 | 7.5 | User linked to certification under this issuer → appears on user's profile | Create issuer → Create certification under issuer → Link user to certification via DB → Check user profile | Certification (with correct issuer) visible on user's profile |
+
+---
+
+## 8. Open Questions / Gaps
+
+The AC is silent on these points. A test case marked "blocked by Gn" can't be passed or failed until Gn is answered. Post the open gaps on the Jira ticket for the product owner or developers.
+
+| ID | Question | Why it matters | Affected test cases | Status |
+|----|----------|----------------|---------------------|--------|
+| G1 | What are the min and max lengths of Issuer Name? At max+1, does the input stop accepting characters or show an error? | No boundary can be tested without the limit | 2.7 | Open — schema hint: VGU-13148 SC3 (column is varchar(255): an upper bound, not the rule) |
+| G2 | Is the duplicate check case-insensitive (`AWS` vs `aws`)? | Decides whether 2.4 expects an error or a new issuer | 2.3, 2.4 | Open — schema hint: VGU-13148 SC1 (UNIQUE key ignores case) |
+| G3 | Is the name trimmed before saving and before the duplicate check? Does trimming also remove non-breaking spaces, tabs and line feeds? | Decides whether `"AWS "` is a duplicate and whether invisible characters count as empty | 2.2, 2.3, 2.5 | Open — schema hint: VGU-13148 SC1 (UNIQUE key ignores trailing spaces) |
+| G4 | Which characters are allowed in Issuer Name (Unicode, emoji, HTML characters)? Are disallowed characters rejected or escaped? | "Accepted and stored correctly" in 2.6 has no defined character set | 2.6, 6.5 | Open — schema hint: VGU-13148 SC2 (emoji can't be stored) |
+| G5 | What is the exact text of each message: required, duplicate, size, format, network, session, success toast? | Expected results can only say "an error is shown" | 2.1, 2.3, 4.1 – 4.4, 5.3, 6.2, 6.6 | Open |
+| G6 | When does validation run: on blur, on change, or on submit? Is it also enforced server-side? | Decides when the error appears and whether an API call is sent | 2.1, 2.2, 2.7, 4.1 – 4.4 | Open |
+| G7 | What shows for an issuer with no logo (placeholder image, initials, blank)? | 7.4 needs a defined fallback to compare against | 3.5, 7.4 | Open |
+| G8 | How does "immediately available" work (optimistic update, refetch, websocket)? Must other open tabs or users see the new issuer without a refresh? | 5.1, 5.2, 7.1, 7.2 can't define "immediately" | 5.1, 5.2, 7.1, 7.2 | Open |
+| G9 | Is issuer-name uniqueness enforced at the database level, so two simultaneous requests can't both succeed? | Concurrent duplicates bypass a UI-only check | 2.3 | Open — schema hint: VGU-13148 SC1 (`name` has a UNIQUE key) |
+| G10 | What is the create-issuer API endpoint and response contract (status codes, error body)? | API-level negative and permission tests need it | 1.3, 2.1 | Open |
+| G11 | Do any roles besides L&D and Super Admin (for example PMT or HR) have access? | Per `CLAUDE.md`, PMT access stays unconfirmed until the AC says so | 1.1 – 1.3 | Open |
+| G12 | After a session expires mid-form, should the name and logo be restored once the user signs in again? (6.6 says "if possible".) | "If possible" can't be passed or failed | 6.6 | Open |
 
 ---
 

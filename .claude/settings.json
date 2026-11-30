@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/trace-hook.mjs",
+            "timeout": 30,
+            "statusMessage": "Checking test traceability…"
+          }
+        ]
+      }
+    ]
+  }
+}

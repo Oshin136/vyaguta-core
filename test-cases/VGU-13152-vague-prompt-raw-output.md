@@ -45,5 +45,5 @@ Generate all possible test scenarios for adding an issuer.
 | 10 | "Issuer list updated" too vague — no mention of immediate appearance in filter dropdown or Add Certification modal | Generic |
 | 11 | **Email confirmation is NOT in the AC** | Hallucination |
 
-**Hallucinations: 3 of 11 (27%)**  
+**Hallucinations: 4 of 11 (36%)** (rows 7, 8, 9, 11). *Corrected 2026-11-30: this line said "3 of 11 (27%)", but the table above marks 4.*  
 **Missing from this output:** role-based access (L&D and Super Admin only), API-level role enforcement, drag-and-drop upload, 2 MB size limit, MIME type vs extension validation, duplicate name case-insensitivity, whitespace-only name, button disabled during in-flight request, network error recovery, immediate appearance in Filter by Issuer dropdown, immediate appearance in Add New Certification modal, XSS in issuer name, multiple files dragged simultaneously.
