@@ -26,7 +26,7 @@
 | 2.1 | Submit with empty issuer name | Open modal → Leave name blank → Submit | Validation error shown: issuer name is required |
 | 2.2 | Submit with whitespace-only name | Enter "   " as issuer name → Submit | Treated as empty; validation error shown |
 | 2.3 | Submit with duplicate issuer name | Enter a name that already exists → Submit | Validation error shown indicating duplicate issuer |
-| 2.4 | Duplicate name check is case-insensitive | Enter existing name in different case (e.g. "AWS" vs "aws") → Submit | Duplicate error shown if backend treats as duplicate (blocked by G2) |
+| 2.4 | Duplicate name check is case-insensitive | Enter existing name in different case (e.g. "AWS" vs "aws") → Submit | Either a duplicate error is shown, or a second issuer is created, depending on the answer to G2 (blocked by G2) |
 | 2.5 | Valid unique issuer name accepted | Enter a new unique name → Submit | No validation error; issuer created |
 | 2.6 | Issuer name with special characters | Enter "AWS & Co." or similar → Submit | Accepted and stored correctly |
 | 2.7 | Very long issuer name | Enter a name exceeding max character limit → Submit | Appropriate error or input is capped at the limit (blocked by G1) |

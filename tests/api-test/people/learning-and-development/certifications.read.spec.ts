@@ -9,10 +9,10 @@
 import {
   test, expect, EP, SEED_S, note,
   allCertifications, listCertifications, listIssuers, matchesSearch, ids, requireCertificationByName,
-} from './support/api';
+} from '../../../../utils/api/api';
 import {
   expectCertificationShape, expectCounts, expectListRejected, probeCertifications, blockedAtEdge,
-} from './support/assertions';
+} from '../../../../utils/api/assertions';
 
 test.describe('E1 list certifications — access', () => {
   test('API-01 L&D can list certifications', async ({ ld }) => {
@@ -29,16 +29,16 @@ test.describe('E1 list certifications — access', () => {
   });
 
   test('API-03 no session is rejected', async ({ anon }, testInfo) => {
-    await expectListRejected(testInfo, 'no session', anon, EP.certifications, { page: 1, size: 40 }); // assumed 401
+    await expectListRejected(testInfo, 'no session', anon, EP.certifications, 401, { page: 1, size: 40 });
   });
 
-  test.fixme('API-04 expired session is rejected', async () => {
-    // Needs an access token that has expired. "pnpm login:as ld" saves one in .auth/ld.json (runs never
+  test.fixme('API-04 expired session is rejected (no expired token can be produced yet)', async () => {
+    // Needs an access token that has expired. an old access token copied from DevTools (runs never
     // reuse it); once it's past its expiry, send it as a fixed "Authorization: Bearer" header here.
   });
 
   test('API-05 Employee cannot list certifications', async ({ emp }, testInfo) => {
-    await expectListRejected(testInfo, 'employee', emp, EP.certifications, { page: 1, size: 40 }); // assumed 403 (VGU-13149 G13)
+    await expectListRejected(testInfo, 'employee', emp, EP.certifications, 403, { page: 1, size: 40 }); // 403 confirmed in run 6
   });
 });
 
@@ -91,8 +91,8 @@ test.describe('E1 list certifications — search (q)', () => {
   // Terms are 2+ characters: one-character searches are ignored by the API (API-71).
   // Each term is built from real data so that a SQL LIKE wildcard WOULD match something:
   // "AWS%Practitioner" (% between two real words) and "A_S" (_ in place of a real letter).
-  for (const [label, wildcard] of [['%', '%'], ['_', '_']] as const) {
-    test(`API-11 "${label}" inside a term is matched literally, not as a wildcard`, async ({ ld }) => {
+  for (const [id, label, wildcard] of [['API-11a', '%', '%'], ['API-11b', '_', '_']] as const) {
+    test(`${id} "${label}" inside a term is matched literally, not as a wildcard`, async ({ ld }) => {
       const all = await allCertifications(ld);
       const sample = all.find((c) => c.name.split(' ').length >= 2 && c.name.length >= 3);
       test.skip(!sample, 'Needs a certification with a multi-word name');
@@ -166,8 +166,8 @@ test.describe('E1 list certifications — issuer filter (issuerIds)', () => {
     if (res.ok()) expect((await res.json()).data).toEqual([]);
   });
 
-  for (const bad of ['abc', '1,,3', '']) {
-    test(`API-17 malformed issuerIds "${bad}" never causes a server error`, async ({ ld }, testInfo) => {
+  for (const [id, bad] of [['API-17a', 'abc'], ['API-17b', '1,,3'], ['API-17c', '']] as const) {
+    test(`${id} malformed issuerIds "${bad}" never causes a server error`, async ({ ld }, testInfo) => {
       await probeCertifications(testInfo, `issuerIds="${bad}"`, ld, { issuerIds: bad });
     });
   }
@@ -204,8 +204,11 @@ test.describe('E1 list certifications — pagination (G22)', () => {
     expect(past.meta.total).toBe(first.meta.total);
   });
 
-  for (const params of [{ size: 0 }, { size: -1 }, { size: 1 }, { size: 100000 }, { page: 0 }, { page: -1 }] as Record<string, number>[]) {
-    test(`API-66 ${JSON.stringify(params)} never causes a server error`, async ({ ld }, testInfo) => {
+  for (const [id, params] of [
+    ['API-66a', { size: 0 }], ['API-66b', { size: -1 }], ['API-66c', { size: 1 }],
+    ['API-66d', { size: 100000 }], ['API-66e', { page: 0 }], ['API-66f', { page: -1 }],
+  ] as [string, Record<string, number>][]) {
+    test(`${id} ${JSON.stringify(params)} never causes a server error`, async ({ ld }, testInfo) => {
       await probeCertifications(testInfo, JSON.stringify(params), ld, params);
     });
   }
@@ -214,8 +217,11 @@ test.describe('E1 list certifications — pagination (G22)', () => {
 test.describe('E1 — seed dataset S only (SEED_S=1)', () => {
   test.skip(!SEED_S, 'Needs seed dataset S from the VGU-13149 matrix');
 
-  test('API-07 C1 counts: 3 holders, 1 expiring soon, 1 overdue', async ({ ld }) => {
-    await expectCounts(ld, 'AWS Solutions Architect', { holders: 3, expiringSoon: 1, overdue: 1 });
+  test('API-07 C1 counts: 1 expiring soon, 1 overdue (holders recorded for G3)', async ({ ld }, testInfo) => {
+    await expectCounts(ld, 'AWS Solutions Architect', { expiringSoon: 1, overdue: 1 });
+    const c1 = await requireCertificationByName(ld, 'AWS Solutions Architect');
+    // Holders is 2 if the expired holder (U3) is left out, 3 if it counts: VGU-13149 G3
+    note(testInfo, 'G3 C1 holders', `holders=${c1.holders} (U1 valid, U2 expiring, U3 expired)`);
   });
 
   test('API-08 expiry boundaries (C4, C13, C14; C3 and C5 recorded for G1 / G2)', async ({ ld }, testInfo) => {

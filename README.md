@@ -14,10 +14,9 @@ Test cases, test-data matrices and automated API tests for the Vyaguta HRIS L&D 
 | `pnpm db:ping` | Checks that the QA database is reachable (see below) |
 | `pnpm db:schema` | Prints the structure of the Certifications tables as JSON (read-only, no table rows). Written up in `db-schema/VGU-13148-certifications-db-schema.md` |
 | `pnpm test:api` | Runs the API tests (read-only unless `API_WRITE=1`). Doesn't include the DB tests |
-| `pnpm test:db` | Runs the database tests in `db-tests/`. Need `API_WRITE=1` and `DB_CHECKS=1`; they create records on QA |
+| `pnpm test:db` | Runs the database tests in `tests/db-test/`. Need `API_WRITE=1` and `DB_CHECKS=1`; they create records on QA |
 | `pnpm test:api:list` | Lists the API tests without running them |
-| `pnpm login:as <role>` (e.g. `pnpm login:as ld`) | Signs in once as that role in a browser and saves the session to `.auth/`. Roles are listed in `ROLES` in `auth/auth.ts` |
-| `pnpm trace` | Checks the links between test-data matrices, the API test pack and `api-tests/` |
+| `pnpm trace` | Checks the links between test-data matrices, the API test pack and `tests/api-test/` |
 | `pnpm typecheck` | Type-checks the TypeScript |
 
 How to run the API tests in detail: `api-test-packs/VGU-13148-certifications-api-test-pack.md` §7.
@@ -41,7 +40,7 @@ It needs these settings in `.env`: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `
 The check is read-only. It opens a read-only session, runs `SELECT 1` and disconnects. In code:
 
 ```ts
-import { checkDbConnection } from './support/db'; // from a file in db-tests/
+import { checkDbConnection } from '../utils/db/db'; // path from a file in scripts/
 
 const { connected, ms, error } = await checkDbConnection(); // never throws
 ```

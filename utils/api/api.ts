@@ -12,17 +12,17 @@ import {
   type TestInfo,
 } from '@playwright/test';
 import { authedContext, ROLE_NAMES, type Role } from '../../auth/auth';
-import { uniqueName, VALID_LOGO, type UploadFile } from './test-data';
+import { uniqueName, VALID_LOGO, TEST_NAME_PREFIX, type UploadFile } from './test-data';
 
 /* ------------------- Records created through the API ------------------ */
-/** Test records start with this, so they're easy to spot on QA. */
-export const TEST_NAME_PREFIX = 'API Test';
+/** Defined in test-data.ts (where uniqueName enforces it); re-exported so specs can import it from here. */
+export { TEST_NAME_PREFIX };
 
 /** Records created through the API, so the run can report them. Nothing is deleted. */
 type Kind = 'issuers' | 'certifications' | 'tags';
 const created: Record<Kind, number[]> = { issuers: [], certifications: [], tags: [] };
 
-export function trackCreated(kind: Kind, id: number) {
+function trackCreated(kind: Kind, id: number) {
   created[kind].push(id);
 }
 
@@ -40,6 +40,9 @@ export const EP = {
   certifications: '/api/core/certifications', // E1 GET, E5 POST
   issuers: '/api/core/certification-issuers', // E2 GET, E3 POST
   tags: '/api/core/certification-tags', // E6 GET
+  holders: (certificationId: number) => `/api/core/certifications/${certificationId}/holders`, // E7 GET (VGU-13150)
+  designations: '/api/core/designations', // E9 GET
+  designationAreas: '/api/core/designation-areas', // E10 GET
 } as const;
 
 export interface IssuerRef { id: number; name: string; logoUrl: string | null }
@@ -56,7 +59,20 @@ export interface Certification {
   expiringSoon?: number;
   overdue?: number;
 }
-export interface ListMeta { total: number; size: number; page: number }
+interface ListMeta { total: number; size: number; page: number }
+
+/** E7 holder row and meta, as captured (VGU-13150 pack §1). `meta.size` is the rows returned, not the size asked for (N1). */
+export interface Holder {
+  user: { id: number; fullName: string; email: string; avatarUrl: string | null; designation: string };
+  requirementType: string;
+  status: string;
+  deadlineDate: string | null;
+  issuedDate: string | null;
+  expiryDate: string | null;
+}
+interface HolderCounts { all: number; certified: number; inProgress: number; expiringSoon: number; overdue: number; expired: number }
+export interface HoldersMeta extends ListMeta { counts: HolderCounts }
+interface NamedRef { id: number; name: string }
 
 /* ------------------------------ Switches ----------------------------- */
 /** Write tests create records on QA that can't be deleted (no delete endpoint). Off by default. */
@@ -65,6 +81,8 @@ export const WRITE_SKIP_REASON =
   'Creates records on QA that cannot be deleted. Run with API_WRITE=1 only when that is acceptable.';
 /** Rows that need seed dataset S from the VGU-13149 matrix. */
 export const SEED_S = process.env.SEED_S === '1';
+/** Rows that need seed dataset H from the VGU-13150 matrix (certification "Cert H" with 95 holders). */
+export const SEED_H = process.env.SEED_H === '1';
 
 /* ------------------------------ Clients ------------------------------ */
 async function contextFor(role: Role | 'none', baseURL: string, testInfo: TestInfo) {
@@ -169,6 +187,63 @@ export async function requireCertificationByName(ctx: APIRequestContext, name: s
   const found = (await allCertifications(ctx, { q: name })).find((c) => c.name === name);
   expect(found, `seed certification "${name}" exists`).toBeTruthy();
   return found!;
+}
+
+/* ------------------------ Holders (E7, VGU-13150) ---------------------- */
+export async function listHolders(ctx: APIRequestContext, certificationId: number, params: Params = {}) {
+  const res = await ctx.get(EP.holders(certificationId), { params: { page: 1, size: 40, ...params } });
+  expect(res.status(), `GET holders of ${certificationId} ${JSON.stringify(params)}`).toBe(200);
+  return (await res.json()) as { data: Holder[]; meta: HoldersMeta };
+}
+/** Every holder matching the params, across all pages. */
+export async function allHolders(ctx: APIRequestContext, certificationId: number, params: Params = {}) {
+  const out: Holder[] = [];
+  for (let page = 1; page <= 100; page++) {
+    const { data, meta } = await listHolders(ctx, certificationId, { ...params, page, size: 40 });
+    out.push(...data);
+    if (data.length === 0 || out.length >= meta.total) break;
+  }
+  return out;
+}
+export const holderIds = (hs: Holder[]) => hs.map((h) => h.user.id).sort((a, b) => a - b);
+
+const HOLDER_STATUSES = ['certified', 'inProgress', 'expiringSoon', 'overdue', 'expired'];
+/**
+ * The six card counts worked out from the holders themselves: an independent source for `meta.counts`.
+ * The Certified card includes the Expiring Soon holders (QA answer, VGU-13150 G15). An unknown status fails loudly.
+ */
+export function countsOf(hs: Holder[]): HolderCounts {
+  for (const h of hs) if (!HOLDER_STATUSES.includes(h.status)) throw new Error(`Unknown holder status "${h.status}" (user ${h.user.id})`);
+  const n = (s: string) => hs.filter((h) => h.status === s).length;
+  return { all: hs.length, certified: n('certified') + n('expiringSoon'), inProgress: n('inProgress'), expiringSoon: n('expiringSoon'), overdue: n('overdue'), expired: n('expired') };
+}
+
+/** The certification with the most holders on this environment (undefined if there are none). */
+export async function certificationWithMostHolders(ctx: APIRequestContext) {
+  const withHolders = (await allCertifications(ctx)).filter((c) => (c.holders ?? 0) > 0);
+  return withHolders.sort((a, b) => (b.holders ?? 0) - (a.holders ?? 0))[0];
+}
+/** An id no certification uses. */
+export async function unusedCertificationId(ctx: APIRequestContext) {
+  const all = await allCertifications(ctx);
+  return Math.max(0, ...all.map((c) => c.id)) + 100000;
+}
+
+export async function listDesignations(ctx: APIRequestContext) {
+  const res = await ctx.get(EP.designations, { params: { size: 1000 } });
+  expect(res.status()).toBe(200);
+  return ((await res.json()) as { data: NamedRef[] }).data;
+}
+export async function listDesignationAreas(ctx: APIRequestContext) {
+  const res = await ctx.get(EP.designationAreas);
+  expect(res.status()).toBe(200);
+  return ((await res.json()) as { data: NamedRef[] }).data;
+}
+/** The id of the designation or area called `name`; fails the test if it doesn't exist (seed data). */
+export async function requireIdByName(list: NamedRef[], name: string) {
+  const found = list.find((x) => x.name === name);
+  expect(found, `seed "${name}" exists`).toBeTruthy();
+  return found!.id;
 }
 
 /** Same matching the UI search should do: case-insensitive "contains" on name or any tag. */

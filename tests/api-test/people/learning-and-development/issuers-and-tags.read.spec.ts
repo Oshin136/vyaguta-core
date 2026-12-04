@@ -2,8 +2,8 @@
  * E2 — GET /api/core/certification-issuers and E6 — GET /api/core/certification-tags.
  * Read-only: safe to run on shared QA. IDs match the API test pack §3.2 and §3.4.
  */
-import { test, expect, EP, SEED_S, recordStatus, allCertifications, listIssuers, listTags } from './support/api';
-import { expectIssuerShape, expectTagShape, expectListRejected } from './support/assertions';
+import { test, expect, EP, SEED_S, recordStatus, allCertifications, listIssuers, listTags } from '../../../../utils/api/api';
+import { expectIssuerShape, expectTagShape, expectListRejected } from '../../../../utils/api/assertions';
 
 test.describe('E2 issuers', () => {
   test('API-21 issuers are listed, sorted by name', async ({ ld }) => {
@@ -23,7 +23,7 @@ test.describe('E2 issuers', () => {
   });
 
   test('API-24 no session is rejected', async ({ anon }, testInfo) => {
-    await expectListRejected(testInfo, 'no session', anon, EP.issuers);
+    await expectListRejected(testInfo, 'no session', anon, EP.issuers, 401);
   });
 
   test('API-25 Employee access to the issuer list (recorded until A6 is answered)', async ({ emp }, testInfo) => {

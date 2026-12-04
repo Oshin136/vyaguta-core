@@ -1,7 +1,7 @@
 # VGU-13152 — Vague Prompt Raw Output (Unreviewed)
 
 > ⚠️ This is the raw, unfiltered AI output from a vague prompt. It has NOT been reviewed or validated.
-> Used in Day 1 Task 1B as a baseline to demonstrate the impact of poor prompting.
+> Used as a baseline to demonstrate the impact of poor prompting.
 
 ---
 

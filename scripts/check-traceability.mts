@@ -6,8 +6,8 @@
  *  0. Pack names:    VGU-{ticket}-{feature-name}-api-test-pack.md.                                   ← error
  *     Unique IDs:    each API-nn / DB-nn row appears once across all packs.                          ← error
  *  1. Pack → matrix: every row a Source names exists in that matrix (catches deleted or renumbered rows).  ← error
- *  2. Pack → code:   every API-nn / DB-nn in the pack appears in api-tests/ or db-tests/ (test or fixme). ← warning
- *  3. Code → pack:   every API-nn / DB-nn used in api-tests/ or db-tests/ exists in the pack.            ← error
+ *  2. Pack → code:   every API-nn / DB-nn in the pack appears in tests/api-test/ or tests/db-test/ (test or fixme). ← warning
+ *  3. Code → pack:   every API-nn / DB-nn used in tests/api-test/ or tests/db-test/ exists in the pack.            ← error
  *
  * Not checked: a changed value inside a matrix row. (Planned: read changed rows from git once the
  * matrices are committed.)
@@ -94,17 +94,17 @@ for (const [id, { pack, refs }] of packTests) {
 }
 
 /* ----------------------- 2 + 3. Pack ↔ code ------------------------- */
-const codeText = ['api-tests', 'db-tests']
+const codeText = ['tests/api-test', 'tests/db-test', 'utils']
   .map((d) => path.join(ROOT, d))
   .filter((dir) => fs.existsSync(dir))
   .flatMap((dir) => fs.readdirSync(dir, { recursive: true }).filter((f) => String(f).endsWith('.ts')).map((f) => read(path.join(dir, String(f)))))
   .join('\n');
 const inCode = new Set([...codeText.matchAll(/\b((?:API|DB)-\d+)[a-z]?\b/g)].map((m) => m[1]));
 for (const id of [...packTests.keys(), ...packDbIds]) {
-  if (!inCode.has(id)) warnings.push(`${id} is in the API test pack but not in api-tests/ or db-tests/ (not automated, not even fixme)`);
+  if (!inCode.has(id)) warnings.push(`${id} is in the API test pack but not in tests/api-test/ or tests/db-test/ (not automated, not even fixme)`);
 }
 for (const id of inCode) {
-  if (!packTests.has(id) && !packDbIds.has(id)) errors.push(`api-tests/ or db-tests/ uses ${id}, which isn't in any API test pack`);
+  if (!packTests.has(id) && !packDbIds.has(id)) errors.push(`tests/api-test/ or tests/db-test/ uses ${id}, which isn't in any API test pack`);
 }
 
 /* ------------------------------ Output ------------------------------ */

@@ -9,7 +9,7 @@
  * foreign key (e.g. tags). The HR `user` table is only named, never described: it's outside this
  * feature and its columns are personal-data fields.
  */
-import { select } from '../db-tests/support/db.ts';
+import { select } from '../utils/db/db.ts';
 
 try {
   process.loadEnvFile('.env');

@@ -65,6 +65,9 @@ Per input type:
 - Derived value (count, total): seed data that gives a known result; test 0, 1, many,
   and a large number (display and formatting).
 - Display-only column: test a filled value as well as an empty one.
+- Pagination / page size: each page-size option and the default; first, middle and last page; a total that is an exact multiple of the page size and one with a remainder page; the row number (SN.) at the start of each page; a change of search, filter, card or page size while on a later page.
+- Click filter (summary card, tab): each one; clicking the selected one again; going back to "All"; whether the other cards' counts change; combined with search and filters, and what clears it.
+- Record id in the URL: an existing id, an id that doesn't exist, and each role's access to an existing one.
 - Environment: empty system, normal, high volume, slow network, and loading failure.
 -->
 

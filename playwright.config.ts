@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { ROLE_NAMES } from './auth/auth';
+import { stateFile } from './auth/auth';
 
 // Load tokens and settings from .env (gitignored). Missing .env is fine.
 try {
@@ -22,21 +22,15 @@ export default defineConfig({
   workers: 1, // shared QA data: keep requests sequential and predictable
   // JSON keeps the `actual-status` annotations of every run, even when --reporter overrides the others.
   reporter: [['list'], ['html', { open: 'never' }], ['json', { outputFile: 'test-results/api-results.json' }]],
-  use: { baseURL },
+  use: { baseURL, trace: 'retain-on-failure' },
   projects: [
-    // One-time manual sign-in per role (login-ld, login-sa, …), one for each role in ROLES (auth/auth.ts).
-    // Opens a browser; you sign in yourself. Run with: pnpm login:as <role>
-    ...ROLE_NAMES.map((role) => ({
-      name: `login-${role}`,
-      testDir: './auth',
-      testMatch: /login\.setup\.ts/,
-      metadata: { role },
-      use: { headless: false },
-      timeout: 600_000,
-    })),
-    // The API tests themselves. Each test picks its role through api-tests/support/api.ts.
-    { name: 'api', testDir: './api-tests', testMatch: /\.spec\.ts$/ },
-    // Database tests (db-tests/): call the API, then read the QA database (read-only). Need DB_CHECKS=1.
-    { name: 'db', testDir: './db-tests', testMatch: /\.spec\.ts$/ },
+    // The API tests themselves. Each test picks its role through utils/api/api.ts.
+    { name: 'api', testDir: './tests/api-test', testMatch: /\.spec\.ts$/ },
+    // UI sign-in, once per run: saves .auth/<role>.state.json from the role token (tests/ui-test/auth.setup.ts).
+    { name: 'ui-setup', testDir: './tests/ui-test', testMatch: /auth\.setup\.ts/ },
+    // UI tests (tests/ui-test/): each starts signed in as L&D from that saved state (storageState); a describe block can switch role. Running this project runs ui-setup first.
+    { name: 'ui', testDir: './tests/ui-test', testMatch: /\.spec\.ts$/, dependencies: ['ui-setup'], use: { storageState: stateFile('ld') } },
+    // Database tests (tests/db-test/): call the API, then read the QA database (read-only). Need DB_CHECKS=1. Depends on ui-setup because DB-02 opens the page.
+    { name: 'db', testDir: './tests/db-test', testMatch: /\.spec\.ts$/, dependencies: ['ui-setup'] },
   ],
 });

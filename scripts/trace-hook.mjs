@@ -34,7 +34,7 @@ console.log(
     hookSpecificOutput: {
       hookEventName: 'PostToolUse',
       additionalContext:
-        `The edit to ${file} left the API test pack, test-data matrices and api-tests/ / db-tests/ out of step:\n${issues.join('\n')}\n` +
+        `The edit to ${file} left the API test pack, test-data matrices and tests/api-test/ / tests/db-test/ out of step:\n${issues.join('\n')}\n` +
         "Fix the pack's Source column, the matrix row, or the spec so they agree. Tell the user what you changed.",
     },
   }),

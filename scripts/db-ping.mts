@@ -2,7 +2,7 @@
  * Is the QA database reachable?   Run: pnpm db:ping
  * Read-only: opens a READ ONLY session and runs `SELECT 1`. Exit code 0 = connected, 1 = not.
  */
-import { checkDbConnection } from '../db-tests/support/db.ts';
+import { checkDbConnection } from '../utils/db/db.ts';
 
 try {
   process.loadEnvFile('.env');

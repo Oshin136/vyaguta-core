@@ -5,7 +5,7 @@ import { expect, type APIRequestContext, type APIResponse, type TestInfo } from 
 import {
   EP, recordStatus, createIssuer, countIssuers, countIssuersNamed, createCertification, countCertifications,
   requireCertificationByName,
-  type Certification, type Issuer, type IssuerRef, type Tag,
+  type Certification, type Issuer, type IssuerRef, type Tag, type Holder, type HoldersMeta,
 } from './api';
 import type { UploadFile } from './test-data';
 
@@ -13,12 +13,22 @@ import type { UploadFile } from './test-data';
 export function expectNoServerError(res: APIResponse) {
   expect(res.status(), 'bad input must never cause a 5xx').toBeLessThan(500);
 }
-export function expectRejected(res: APIResponse) {
-  expect(res.status(), 'expected a 4xx rejection').toBeGreaterThanOrEqual(400);
-  expect(res.status(), 'expected a 4xx rejection').toBeLessThan(500);
+/**
+ * Pass when the pack (§2) only assumes the status: any 4xx passes, and recordStatus keeps the real one
+ * so a later run can pin it. Every confirmed status is passed as a number instead.
+ */
+export const ASSUMED_4XX = 'assumed 4xx' as const;
+type ExpectedRejection = number | typeof ASSUMED_4XX;
+export function expectRejected(res: APIResponse, expected: ExpectedRejection) {
+  if (expected === ASSUMED_4XX) {
+    expect(res.status(), 'expected a 4xx rejection (status still assumed)').toBeGreaterThanOrEqual(400);
+    expect(res.status(), 'expected a 4xx rejection (status still assumed)').toBeLessThan(500);
+  } else {
+    expect(res.status(), `expected a ${expected} rejection`).toBe(expected);
+  }
 }
 /** A rejected request must not leak list data. */
-export async function expectNoListData(res: APIResponse) {
+async function expectNoListData(res: APIResponse) {
   const text = await res.text();
   let body: unknown;
   try { body = JSON.parse(text); } catch { return; }
@@ -32,7 +42,7 @@ export async function expectNoListData(res: APIResponse) {
 export const blockedAtEdge = (res: APIResponse) =>
   res.status() === 403 && (res.headers()['content-type'] ?? '').includes('text/html');
 /** Of two or more simultaneous identical creates, exactly one may succeed. */
-export function expectExactlyOneCreated(responses: APIResponse[]) {
+function expectExactlyOneCreated(responses: APIResponse[]) {
   expect(responses.filter((r) => r.status() === 201).length, 'exactly one simultaneous create succeeds').toBe(1);
 }
 /** The sorted field names of an error body, to compare error formats between endpoints. */
@@ -113,6 +123,40 @@ export function expectCertificationEchoes(
   expect(c.isActive, 'new certifications are active').toBe(true);
 }
 
+/** One E7 row, as captured. Loose on purpose: a list item, not a create echo (rule 7). */
+export function expectHolderShape(h: Holder) {
+  expectKeys(h, 'holder', ['user', 'requirementType', 'status', 'deadlineDate', 'issuedDate', 'expiryDate']);
+  expectKeys(h.user, 'holder.user', ['id', 'fullName', 'email', 'avatarUrl', 'designation']);
+  expect(Number.isInteger(h.user.id), 'user.id is a whole number').toBe(true);
+  for (const k of ['fullName', 'email', 'designation'] as const) expect(typeof h.user[k], `user.${k}`).toBe('string');
+  expect(typeof h.requirementType).toBe('string');
+  expect(typeof h.status).toBe('string');
+  for (const k of ['deadlineDate', 'issuedDate', 'expiryDate'] as const) {
+    expect(h[k] === null || /^\d{4}-\d{2}-\d{2}/.test(h[k] as string), `${k} is null or a YYYY-MM-DD date`).toBe(true);
+  }
+}
+/** `meta.counts` has the six whole-number counts, and `total` equals the All count of the same response (A4). */
+export function expectHoldersMeta(meta: HoldersMeta) {
+  for (const k of ['all', 'certified', 'inProgress', 'expiringSoon', 'overdue', 'expired'] as const) {
+    expect(Number.isInteger(meta.counts[k]) && meta.counts[k] >= 0, `counts.${k} is a whole number ≥ 0`).toBe(true);
+  }
+  expect(Number.isInteger(meta.total) && meta.total >= 0, 'meta.total').toBe(true);
+}
+
+/** GET the holders of `certificationId` with `params`, record the status, and check it never was a 5xx. */
+export async function probeHolders(
+  testInfo: TestInfo,
+  label: string,
+  ctx: APIRequestContext,
+  certificationId: number,
+  params: Record<string, string | number> = {},
+) {
+  const res = await ctx.get(EP.holders(certificationId), { params: { page: 1, size: 40, ...params } });
+  recordStatus(testInfo, label, res);
+  expectNoServerError(res);
+  return res;
+}
+
 /** The seed certification `name` has these counts (only the counts you list are checked). Returns it. */
 export async function expectCounts(
   ctx: APIRequestContext,
@@ -143,17 +187,18 @@ export async function probeCertifications(
   return res;
 }
 
-/** GET a list as someone who may not read it: rejected with a 4xx, and no records in the body. */
+/** GET a list as someone who may not read it: rejected with `status`, and no records in the body. */
 export async function expectListRejected(
   testInfo: TestInfo,
   label: string,
   ctx: APIRequestContext,
   path: string,
+  status: ExpectedRejection,
   params: Record<string, string | number> = {},
 ) {
   const res = await ctx.get(path, { params });
   recordStatus(testInfo, label, res);
-  expectRejected(res);
+  expectRejected(res, status);
   await expectNoListData(res);
   return res;
 }
@@ -169,14 +214,14 @@ export function expectParallelCreatesStoreOne(testInfo: TestInfo, a: APIResponse
 
 /* ------------------------ A create that must fail --------------------- */
 /**
- * Sends the create as `as` and checks it was rejected cleanly (4xx, never 5xx), that no issuer appeared
+ * Sends the create as `as` and checks it was rejected cleanly (with `status`, never 5xx), that no issuer appeared
  * (seen by `reader`). `reader` defaults to `as`; use a signed-in
  * client when `as` is the Employee or `anon`.
  */
 export async function expectIssuerRejected(
   testInfo: TestInfo,
   label: string,
-  o: { as: APIRequestContext; reader?: APIRequestContext; name: string; logo?: UploadFile | null },
+  o: { as: APIRequestContext; reader?: APIRequestContext; name: string; logo?: UploadFile | null; status: ExpectedRejection },
 ) {
   const reader = o.reader ?? o.as;
   // A blank name can't be searched for, so compare the whole list instead.
@@ -185,24 +230,24 @@ export async function expectIssuerRejected(
   const res = await createIssuer(o.as, o.name, o.logo);
   recordStatus(testInfo, label, res);
   expectNoServerError(res);
-  expectRejected(res);
+  expectRejected(res, o.status);
   if (blank) expect(await countIssuers(reader), 'no issuer was created').toBe(before);
   else expect(await countIssuersNamed(reader, o.name), 'no issuer was created').toBe(0);
   return res;
 }
 
-/** Same for a certification: rejected cleanly and the total is unchanged. */
+/** Same for a certification: rejected with `status` and the total is unchanged. */
 export async function expectCertificationRejected(
   testInfo: TestInfo,
   label: string,
-  o: { as: APIRequestContext; reader?: APIRequestContext; data: Record<string, unknown> },
+  o: { as: APIRequestContext; reader?: APIRequestContext; data: Record<string, unknown>; status: ExpectedRejection },
 ) {
   const reader = o.reader ?? o.as;
   const before = await countCertifications(reader);
   const res = await createCertification(o.as, o.data);
   recordStatus(testInfo, label, res);
   expectNoServerError(res);
-  expectRejected(res);
+  expectRejected(res, o.status);
   expect(await countCertifications(reader), 'no certification was created').toBe(before);
   return res;
 }
