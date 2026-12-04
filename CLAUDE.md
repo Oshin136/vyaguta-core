@@ -147,7 +147,7 @@ The QA database is shared with other users, and the available DB user can read, 
 | IDs in test titles | API and DB tests: their API-pack ID. UI tests: their test-case reference (`VGU-{ticket} TC n.n`). `pnpm trace` checks API and DB only (`traceability.md`). Every prefix, including `DEF-n` and `Gn`: `ids.md` |
 | Default timeouts | 30 s per test (`playwright.config.ts`); 5 s per `expect` and `expect.poll` (Playwright's default, not changed here). A longer `{ timeout }` on an `expect` or poll needs a comment saying why (API rule 20, UI rule 19) |
 | UI console errors | Not decided yet. Until it is, UI tests fail on uncaught page errors only and record console errors on the test (UI rule 20) |
-| Commands | `pnpm test:api -g "<ID>"`, `pnpm test:db`, `pnpm typecheck`, `pnpm trace`. UI: `pnpm exec playwright test --project=ui` (`testDir: './tests/ui-test'`) |
+| Commands | `pnpm test:api -g "<ID>"`, `pnpm test:db`, `pnpm typecheck`, `pnpm trace`, `pnpm triage` (sort a run's failures, `utilities/failure-triage-design-note.md`). UI: `pnpm exec playwright test --project=ui` (`testDir: './tests/ui-test'`) |
 | Shared helpers | Test data, API clients and checks live in `utils/api/`; DB queries in `utils/db/`; UI data helpers in `utils/ui/`. DB and UI tests import the API ones from there (`db-tests.md`) |
 
 ---
@@ -167,6 +167,7 @@ The QA database is shared with other users, and the available DB user can read, 
 | Reports | `reports/` | `VGU-{ticket}-{feature-name}-{report-kind}.md`; kinds so far: `testing-summary`, `productivity-comparison`, `governance-review`. Every claim names its source; nothing is claimed that no run, file or capture shows, and no figure is estimated by Claude unless the user asks, in which case it is labelled as an estimate (`.claude/rules/evidence.md`) |
 | Templates | `templates/` | `{kind}-template.md` |
 | Workflow definitions (how a QA task is done with AI, not tied to one ticket) | `workflows/` | `{workflow-name}-workflow.md`, e.g. `requirement-to-test-workflow.md` |
+| AI-powered QA utilities (design notes, not tied to one ticket) | `utilities/` | `{utility-name}-design-note.md`, e.g. `failure-triage-design-note.md`; the utility's script goes in `scripts/`, its slash command in `.claude/commands/` |
 | Reusable prompts (one QA task each, not tied to one ticket) | `prompts/` | `prompt-library.md`. Each prompt keeps the shape Use when · Status · Give it · Prompt · Check · Goes to; a prompt also used in a workflow is changed in both places |
 | API / DB / UI specs | `tests/api-test/`, `tests/db-test/`, `tests/ui-test/`, each in `<main-header>/<sub-header>/` (below) | `<feature>.<action>.spec.ts` |
 | Auth (shared by API, DB and future UI tests) | `auth/` | `auth.ts` (roles, tokens, browser cookies). Never test-type specific code; saved UI sign-in states go to `.auth/` (gitignored) |

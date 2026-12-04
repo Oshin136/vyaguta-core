@@ -1,0 +1,41 @@
+{
+ "stats": {
+  "startTime": "2026-12-04T00:00:00Z",
+  "expected": 0,
+  "unexpected": 1,
+  "flaky": 0,
+  "skipped": 0
+ },
+ "suites": [
+  {
+   "title": "made-up",
+   "specs": [
+    {
+     "title": "API-21 issuers are listed",
+     "file": "tests/api-test/people/learning-and-development/issuers.create.spec.ts",
+     "line": 30,
+     "tests": [
+      {
+       "projectName": "api",
+       "expectedStatus": "passed",
+       "status": "unexpected",
+       "annotations": [],
+       "results": [
+        {
+         "status": "failed",
+         "retry": 0,
+         "errors": [
+          {
+           "message": "Error: expect(received).toBe(expected)\nExpected: 200\nReceived: 400\nRequest headers: Authorization: Bearer FAKE.TOKEN.VALUE\nCookie: accessToken=FAKEACCESS123; refreshToken=FAKEREFRESH456\nbody: {\"jwt\":\"eyJhbGciOiJub25lIn0.eyJmYWtlIjoxfQ.ZmFrZQ\",\"owner\":\"someone@example.com\"}"
+          }
+         ],
+         "attachments": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

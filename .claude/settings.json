@@ -1,4 +1,14 @@
 {
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.auth/**)",
+      "Read(./api-captures/**)",
+      "Read(./**/*.har)",
+      "Read(./test-results/**/trace.zip)",
+      "Read(./playwright-report/**)"
+    ]
+  },
   "hooks": {
     "PostToolUse": [
       {
