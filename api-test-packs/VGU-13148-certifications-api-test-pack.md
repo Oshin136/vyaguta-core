@@ -1,4 +1,4 @@
-# VGU-13148 — L&D Certifications Phase II: API Test Pack (Day 3 · Task 3b)
+# VGU-13148 — L&D Certifications Phase II: API Test Pack
 
 **Tickets covered:** VGU-13149 (Certifications page), VGU-13151 (Add New Certification), VGU-13152 (Add New Issuer).
 **Sources:** browser captures of QA (2026-11-29), `VGU-13149-test-data-matrix.md` (refs **VGU-13149 TD-nn**), `VGU-13152-test-data-matrix.md` (**VGU-13152 TD-nn**), the two test-case files, and VGU-13151's acceptance criteria (Jira).
@@ -9,7 +9,7 @@
 |------|--------|
 | Endpoints | ✅ All 5 captured from QA (§1) |
 | Test design | ✅ 71 tests, API-01 – API-71 (§3) |
-| Automation | ✅ In `api-tests/`, except 3 `fixme` (§7) |
+| Automation | ✅ In `tests/api-test/`, except 3 `fixme` (§7) |
 | Read-only tests (L&D) | ✅ 34 / 34 pass — run 3, 2026-11-30 |
 | Write tests (L&D) | ⚠ Run 5: 40 pass, **2 fail — real defects DEF-1, DEF-2**; a third defect (DEF-3) found by reading back. Super Admin / Employee rows skipped (§7) |
 | Defects found | 🐞 3 (§6.3) |
@@ -102,9 +102,9 @@ After every create, check through E1 or E2 that **exactly** the expected records
 | API-02 | Positive | VGU-13149 TD-02 | `<SESSION_SA>` | `?page=1&size=40` | 200 | Same as API-01 | — |
 | API-03 | Auth | VGU-13149 TD-06 | `<NO SESSION>` | `?page=1&size=40` | 401 | No certification data in the body | — (401 confirmed) |
 | API-04 | Auth | VGU-13149 TD-07 | `<EXPIRED SESSION>` | `?page=1&size=40` | 401 | No certification data | — (confirm status) |
-| API-05 | Authorisation | VGU-13149 TD-05 | `<SESSION_EMP>` | `?page=1&size=40` | 403 | No certification data | G13 (confirm status) |
+| API-05 | Authorisation | VGU-13149 TD-05 | `<SESSION_EMP>` | `?page=1&size=40` | 403 | No certification data | — (403 confirmed, run 6) |
 | API-06 | Schema | VGU-13149 TD-08, TD-80, TD-22 | `<SESSION_LD>` | `?page=1&size=40` | 200 | Every item has `id`, `name` (string), `isActive` (boolean), `validityDuration` (months, or the "no expiration" value — likely `null`, confirmed by API-49), `issuer {id, name, logoUrl}`, `tags [{id, name}]`, `holders`, `expiringSoon`, `overdue` (whole numbers ≥ 0); `meta {total, size, page}` | — |
-| API-07 | Data integrity | VGU-13149 TD-09 | `<SESSION_LD>` | `?q=AWS Solutions Architect` | 200 | C1: `holders` 3, `expiringSoon` 1, `overdue` 1 | Seed S |
+| API-07 | Data integrity | VGU-13149 TD-09 | `<SESSION_LD>` | `?q=AWS Solutions Architect` | 200 | C1: `expiringSoon` 1, `overdue` 1; `holders` is 2 if the expired holder is left out, 3 if it counts (recorded, not asserted) | Seed S; G3 (13149) |
 | API-08 | Boundary | VGU-13149 TD-12 – TD-14, TD-66, TD-67 | `<SESSION_LD>` | `?page=1&size=40` | 200 | `expiringSoon` / `overdue` for C3, C4, C5, C13, C14 match the matrix rows | Seed S, G1, G2 |
 | API-09 | Data integrity | VGU-13149 TD-16, TD-17 | `<SESSION_LD>` | `?page=1&size=40` | 200 | `holders` for C11 and C12 match G3's answer | Seed S, G3 |
 | API-10 | Positive | VGU-13149 TD-29, TD-33 | `<SESSION_LD>` | `?q=CK&page=1&size=40` | 200 | Only C4, C5; `meta.total` 2 | Seed S |
@@ -144,10 +144,10 @@ Body is `multipart/form-data` with fields `name` and `logo`.
 |----|----------|--------|---------|---------|-----------------|-----------------------------|------------|
 | API-27 | Positive | VGU-13152 TD-03 | `<SESSION_LD>` | `name=Test Issuer Gamma`, no `logo` | 201 | `{ data: { id, name, logoUrl } }`; `logoUrl` empty/null; exactly 1 new issuer in E2 | — (confirm `logoUrl`) |
 | API-28 | Positive | VGU-13152 TD-04, TD-02 | `<SESSION_SA>` | `name=Test Issuer Delta`, `logo` = P3 PNG; then a new name with a P3 JPG | 201 each | `logoUrl` loads and shows the uploaded image. For the JPG, check what the `.png` URL actually serves | A9 |
-| API-29 | Negative | VGU-13152 TD-15 | `<SESSION_LD>` | `name=` (empty) | 400 | No new issuer | — (confirm status) |
+| API-29 | Negative | VGU-13152 TD-15 | `<SESSION_LD>` | `name=` (empty) | 400 | No new issuer | — (400 confirmed, runs 4 – 5) |
 | API-30 | Negative | VGU-13152 TD-16, TD-45, TD-46 | `<SESSION_LD>` | `name` = `"   "`, then `{NBSP}{NBSP}{NBSP}`, then `{TAB}{LF}` | 400 each | No new issuer — the server-side check the UI can't prove | G3 (13152) |
-| API-31 | Negative | — | `<SESSION_LD>` | `name` field left out entirely | 400 | No new issuer | — (confirm status) |
-| API-32 | Negative | VGU-13152 TD-17 | `<SESSION_LD>` | Same create sent as JSON `{ "name": null }` instead of multipart | 400 or 415 | No new issuer; never 500 | A5 |
+| API-31 | Negative | — | `<SESSION_LD>` | `name` field left out entirely | 400 | No new issuer | — (400 confirmed, runs 4 – 5) |
+| API-32 | Negative | VGU-13152 TD-17 | `<SESSION_LD>` | Same create sent as JSON `{ "name": null }` instead of multipart | 400 | No new issuer; never 500 | — (400 confirmed, runs 4 – 5) |
 | API-33 | Boundary | VGU-13152 TD-10, TD-11 | `<SESSION_LD>` | `name=A{N}`, then `name=A{N+1}` | 201, then 400 | Exactly 1 new issuer | G1 (13152) |
 | API-34 | Duplicate | VGU-13152 TD-18, TD-19 | `<SESSION_LD>` | `name=Test issuer` (exists on QA, id 5); then `name=TEST ISSUER` | 400 (run 5; 409 assumed before); then per G2 | No second record | G2 (13152) |
 | API-35 | Concurrency | VGU-13152 TD-38 | `<SESSION_LD>` ×2 | Same new name, sent in parallel | One 201, one 400 (run 5; 409 assumed before) | Exactly 1 record | — (confirm status) |
@@ -156,11 +156,11 @@ Body is `multipart/form-data` with fields `name` and `logo`.
 | API-38 | Security | VGU-13152 TD-31 | `<SESSION_LD>` | `name=Test'); DROP TABLE issuers;--` | 201 or 400 | E2 still returns every issuer; never 500 | — |
 | API-39 | Security | — | `<SESSION_LD>` | Extra form fields: `id=1`, `certificationCount=99`, `logoUrl=https://example.com/x.png` | 201 or 400 | Extra fields ignored: new ID assigned by the server, count 0, logo URL not taken from the request | — |
 | API-40 | Boundary | VGU-13152 TD-12 – TD-14, TD-44 | `<SESSION_LD>` | `logo` = P4 / P5 files: 2,097,151 / 2,097,152 / 2,097,153 / 2,000,001 bytes | 201 / 201 / 413 or 400 / per D2 | Rejected uploads leave no issuer and no stored file | D2 (13152) |
-| API-41 | Negative | VGU-13152 TD-23, TD-24, TD-32 | `<SESSION_LD>` | `logo` = P6 GIF, PDF; P10 SVG | 415 or 400 each | No issuer, no stored file | — (confirm status) |
-| API-42 | Security | VGU-13152 TD-26 | `<SESSION_LD>` | `logo` = P9 (text file named `.png`, part `Content-Type: image/png`) | 415 or 400 | Rejected by content, not by the name or declared type — the API can prove this, the UI can't | D3 (13152) |
-| API-43 | Negative | — | `<SESSION_LD>` | Multipart body with a wrong `Content-Type` header (e.g. `text/plain`) | 415 or 400 | No issuer | — |
+| API-41 | Negative | VGU-13152 TD-23, TD-24, TD-32 | `<SESSION_LD>` | `logo` = P6 GIF, PDF; P10 SVG | 400 each | No issuer, no stored file | — (400 confirmed, runs 4 – 5) |
+| API-42 | Security | VGU-13152 TD-26 | `<SESSION_LD>` | `logo` = P9 (text file named `.png`, part `Content-Type: image/png`) | 400 | Rejected by content, not by the name or declared type — the API can prove this, the UI can't | D3 (13152) |
+| API-43 | Negative | — | `<SESSION_LD>` | Multipart body with a wrong `Content-Type` header (e.g. `text/plain`) | 400 | No issuer | — (400 confirmed, runs 4 – 5) |
 | API-44 | Authorisation | VGU-13152 TD-34 | `<SESSION_EMP>` | Valid body | 403 | No issuer | — (confirm status) |
-| API-45 | Auth | VGU-13152 TD-35, TD-40 | `<NO SESSION>`, then `<EXPIRED SESSION>` | Valid body | 401 each | No issuer | — (confirm status) |
+| API-45 | Auth | VGU-13152 TD-35, TD-40 | `<NO SESSION>`, then `<EXPIRED SESSION>` | Valid body | 401 each | No issuer | — (401 confirmed for no session, runs 4 – 5; expired session not automated, as API-04) |
 | API-46 | Schema | — | `<SESSION_LD>` | Valid body; then an invalid one | 201; 400 | Success body is `{ data: { id, name, logoUrl } }` (confirmed); error bodies use one consistent format | A5 |
 
 ### 3.4 E5 / E6 — `POST /api/core/certifications`, `GET /api/core/certification-tags` (VGU-13151)
@@ -172,17 +172,17 @@ E5 body is JSON: `{ name, issuerId, tags: [names], validityDuration }`. VGU-1315
 | API-47 | Positive | AC | `<SESSION_LD>` | `{ name: "API Test Cert 01", issuerId: {existing}, tags: ["Agile", "API New Tag 01"], validityDuration: 36 }` | 201 | **Schema (strict):** body is exactly `{ data: { id, name, isActive, validityDuration, issuer: { id, name, logoUrl? }, tags: [ { id, name } ] } }` — no missing or extra fields. **Echo:** name, issuer, validity 36, `isActive: true`, both tags; the existing tag keeps its ID. `API New Tag 01` appears in E6 with the returned ID. **Read-back (E1):** exactly one record with that name, matching the input field by field (ID, name, issuer, validity, active, tags), with `holders` 0, `expiringSoon` 0, `overdue` 0 | — |
 | API-48 | Positive | AC | `<SESSION_SA>` | Same, name `API Test Cert 02` | 201 | 1 new certification; body passes the strict schema | — |
 | API-49 | Positive | AC | `<SESSION_LD>` | `validityDuration` left out; then `validityDuration: null` | 201 each | Stored as "no expiration"; E1 shows the same `validityDuration` as C2 | — (confirm how blank is stored) |
-| API-50 | Negative | AC | `<SESSION_LD>` | `name: ""`; then `name` left out | 400 each | No new certification | — (confirm status) |
-| API-51 | Negative | AC | `<SESSION_LD>` | `issuerId` left out | 400 | No new certification | — (confirm status) |
-| API-52 | Negative | — | `<SESSION_LD>` | `issuerId: 999999`; then `issuerId: "abc"` | 400 or 404 | No new certification; never 500 | A5 |
-| API-53 | Negative | AC; VGU-13149 G21 | `<SESSION_LD>` | `tags: []`; then `tags` left out | 400 each | No new certification. Proves zero-tag certifications can't be created through the API either (VGU-13149 G21) | — (confirm status) |
+| API-50 | Negative | AC | `<SESSION_LD>` | `name: ""`; then `name` left out | 400 each | No new certification | — (400 confirmed, runs 4 – 5) |
+| API-51 | Negative | AC | `<SESSION_LD>` | `issuerId` left out | 400 | No new certification | — (400 confirmed, runs 4 – 5) |
+| API-52 | Negative | — | `<SESSION_LD>` | `issuerId: 999999`; then `issuerId: "abc"` | 400 | No new certification; never 500 | — (400 confirmed, runs 4 – 5) |
+| API-53 | Negative | AC; VGU-13149 G21 | `<SESSION_LD>` | `tags: []`; then `tags` left out | 400 each | No new certification. Proves zero-tag certifications can't be created through the API either (VGU-13149 G21) | — (400 confirmed, runs 4 – 5) |
 | API-54 | Boundary | — | `<SESSION_LD>` | `validityDuration` = `0`, `-1`, `1.5`, `9999`, `"36"` (one per request) | TBD each | Never 500 | A2 |
 | API-55 | Data integrity | Capture (tags by name) | `<SESSION_LD>` | `tags: ["Agile", "agile", "", "  "]` | 201 or 400 | If 201: linked to the **existing** `Agile` tag (no new `agile`), no empty tags created, no 500 | A3 |
-| API-56 | Duplicate | — | `<SESSION_LD>` | Same name as API-47 | 400 (run 5; 409 assumed before) | Rejected cleanly (not 500); exactly 1 certification with that name | — (confirm status) |
+| API-56 | Duplicate | — | `<SESSION_LD>` | Same name as API-47 | 400 (run 5; 409 assumed before) | Rejected cleanly (not 500); exactly 1 certification with that name | — (400 confirmed, runs 4 – 5) |
 | API-57 | Concurrency | — | `<SESSION_LD>` ×2 | Same new name, sent in parallel | One 201, one 400 (run 5; 409 assumed before) | Exactly 1 record; never 500 | — (confirm status) |
 | API-58 | Security | — | `<SESSION_LD>` | `name` and a tag = `<script>alert('API58')</script>` | 201 or 400 | If stored, E1 and E6 return literal text | — |
 | API-59 | Authorisation | AC | `<SESSION_EMP>` | Valid body | 403 | No new certification | — (confirm status) |
-| API-60 | Auth | — | `<NO SESSION>` | Valid body | 401 | No new certification | — (confirm status) |
+| API-60 | Auth | — | `<NO SESSION>` | Valid body | 401 | No new certification | — (401 confirmed for no session, runs 4 – 5; expired session not automated, as API-04) |
 | API-61 | Integration | AC ("immediately updates") | `<SESSION_LD>` | After API-47: E1, then E2 | 200 | E1 includes the new certification; E2's `certificationCount` for that issuer is one higher (the UI re-fetches both) | — |
 | API-62 | Schema | — | `<SESSION_LD>` | Valid body; then an invalid one | 201; 400 | Success body matches the captured shape; error format matches API-46 | A5 |
 | API-63 | Positive | Capture | `<SESSION_LD>` | `GET …/certification-tags`; then again with `If-None-Match: {ETag}` | 200; then 304 | Every tag has `id`, `name`; tags created in API-47 appear; the second call returns 304 when nothing changed | — |
@@ -231,9 +231,8 @@ New to the API pack:
 | A9 | Logos are always stored as `{id}.png`. Is a JPG converted to PNG, or saved with a `.png` name and JPG content? | Converted | API-28 |
 
 **Answered:**
-- A1 — duplicate certification names aren't allowed: the API rejects them cleanly with 400 (API-56, 57).
+- A1 — observed, not confirmed by product: the API rejects a duplicate certification name cleanly with 400 (API-56, 57). Whether that is the intended rule stays a question for the team.
 - A5 — one error body format for both create endpoints, `{ status, message, details, timestamp }`, with 400 for every validation, duplicate and bad-ID error (API-46, 62, run 5).
-- VGU-13152 G2 — an upper-case copy of an existing issuer or certification name is rejected (400): duplicates are case-insensitive (API-34, 56).
 
 **Requirement gaps from the test-case files that block tests here:** VGU-13149 G1 – G4, G6, G12, G13, G21 – G24 and D2, D3; VGU-13152 G1 – G4, G10 and D2, D3. (Pagination and `isActive`, first raised here, are now VGU-13149 G22 and G23.)
 
@@ -263,6 +262,7 @@ New to the API pack:
 | N5 | **Creating an issuer takes ~1.2 s**; reads 250 – 420 ms (700 ms on the first automated run) | Baseline for API-20 (A4) |
 | N6 | **One-character searches are ignored** — `q=q`, `q=%` return everything. From 2 characters, search works and treats `%` and `_` literally | Not in the AC → VGU-13149 G4. Tests now use 2+ character terms |
 | N7 | **A web application firewall blocks attack-looking input** (`<img … onerror=…>`, `' OR '1'='1`) with an HTML `403` before it reaches the app | The app's own handling of these strings can't be tested from outside. `O'Reilly`, `Developer's` pass through |
+| N8 | **An upper-case copy of an existing name is rejected with 400** for both issuers and certifications (API-34, API-56): QA treats duplicates as case-insensitive. Schema hint: VGU-13148 SC1 | Not in the AC. VGU-13152 G2 stays **open** until product answers. API-34 still waits on G2 |
 
 ### 6.3 Defects (write tests, runs 4 – 5, 2026-11-30)
 
@@ -270,7 +270,7 @@ New to the API pack:
 |----|------|-------|----------|--------|----------|
 | DEF-1 | API-27 | `POST /certification-issuers` with a valid `name` and no `logo` | 201 — the logo is optional (VGU-13152 TC 3.5) | 400 `"Image is required"`. An issuer can't be created without a logo | High — contradicts the AC; blocks a documented flow |
 | DEF-2 | API-40 | Upload a 2,097,153-byte PNG logo (2 MB + 1 byte) | 400 — over the 2 MB limit | 201 — accepted. The size limit isn't enforced by the API (the UI may still check it). Upper limit, if any, unknown | Medium — server-side limit missing; files over 2 MB can be stored by calling the API directly |
-| DEF-3 | Run 5 (no automated test now). Full report: `defects/VGU-13152-issuer-name-emoji-truncated-defect.md` | Create an issuer named `API Test Emoji 🎓 <timestamp>` | Either 400, or the exact name stored | 201, and the response echoes the full name, but E2 lists it as `"API Test Emoji "` — **everything from the emoji on is lost** (issuer id 18). The create response echoes the request rather than what was saved. Certification and tag names not checked yet | High — silent data loss; the user is told it saved correctly |
+| DEF-3 | Run 5 (no automated test now). Full report: `defects/VGU-13152-issuer-name-emoji-truncated-defect.md` | Create an issuer named `API Test Emoji 🎓 <timestamp>` | Either 400, or the exact name stored | 201, and the response shows the full name, but E2 lists it as `"API Test Emoji "` — everything from the emoji on is missing (issuer id 18, seen once, run 5). **Probable, not confirmed:** the create response echoes the request rather than what was saved, and the database cut the name. Certification and tag names not checked yet | High — silent data loss; the API reports success (201). UI not checked |
 
 These were found on QA. They aren't logged in Jira yet.
 
@@ -278,7 +278,7 @@ These were found on QA. They aren't logged in Jira yet.
 
 ## 7. Automation (Playwright)
 
-The §3 tests are automated in `api-tests/` (Playwright, TypeScript, pnpm). Test names start with the IDs above.
+The §3 tests are automated in `tests/api-test/` (Playwright, TypeScript, pnpm). Test names start with the IDs above.
 
 | File | Covers | Writes to QA? |
 |------|--------|---------------|
@@ -286,10 +286,10 @@ The §3 tests are automated in `api-tests/` (Playwright, TypeScript, pnpm). Test
 | `issuers-and-tags.read.spec.ts` | E2, E6: API-21 – 26, 63 | No |
 | `issuers.create.spec.ts` | E3: API-27 – 46 | **Yes** — skipped unless `API_WRITE=1` |
 | `certifications.create.spec.ts` | E5: API-47 – 62, 69, 70 | **Yes** — skipped unless `API_WRITE=1` |
-| `db-tests/certification-tags.create.spec.ts` | E5 checked in the database: DB-01 (§8). Separate Playwright project `db`: run with `pnpm test:db`, not part of `pnpm test:api` | **Yes** — skipped unless `API_WRITE=1` and `DB_CHECKS=1` |
+| `tests/db-test/certification-tags.create.spec.ts` | E5 checked in the database: DB-01 (§8). Separate Playwright project `db`: run with `pnpm test:db`, not part of `pnpm test:api` | **Yes** — skipped unless `API_WRITE=1` and `DB_CHECKS=1` |
 | `support/api.ts`, `assertions.ts`, `test-data.ts` | Shared code for the specs: API calls and role clients, checks, test data. What each file holds: `.claude/rules/api-tests.md` | — |
-| `auth/auth.ts`, `auth/login.setup.ts` (repo root, shared with DB and future UI tests) | Roles, login and tokens; one-time browser sign-in | — |
-| `db-tests/support/db.ts`, `db-queries.ts` | Read-only DB connection and guard, `DB_CHECKS` switch; the queries the DB tests use | — |
+| `auth/auth.ts` (repo root, shared with DB and UI tests) | Roles, login and tokens | — |
+| `utils/db/db.ts`, `db-queries.ts` | Read-only DB connection and guard, `DB_CHECKS` switch; the queries the DB tests use | — |
 
 **Shared QA data:** read tests check properties, not fixed counts (e.g. "every result contains the search term, and nothing that contains it is missing"), so they pass on any data. Seed-S counts run only with `SEED_S=1`.
 
@@ -297,7 +297,7 @@ The §3 tests are automated in `api-tests/` (Playwright, TypeScript, pnpm). Test
 
 ### How to run
 
-1. Credentials per role: set `VYAGUTA_TOKEN_<ROLE>` in `.env` (the role token used by `/api/auth/authorize`; recommended). Or, without one, sign in once with `pnpm login:as <role>`: a browser opens, you sign in with Google, and the refresh token is saved to `.auth/<role>.json` (gitignored).
+1. Credentials per role: set `VYAGUTA_TOKEN_<ROLE>` in `.env` (the role token used by `/api/auth/authorize`; recommended). Without one, a `VYAGUTA_REFRESH_<ROLE>` refresh token or a fixed token also works (see `.env.example`).
 2. Read-only tests: `pnpm test:api`. Roles with no credentials are skipped.
 3. Write tests create records on QA that can't be deleted. Only when that's acceptable: set `API_WRITE=1`, then `pnpm test:api`.
 4. Report: `pnpm exec playwright show-report`.
@@ -307,20 +307,22 @@ The §3 tests are automated in `api-tests/` (Playwright, TypeScript, pnpm). Test
 - Within 60 s of expiry, or after a 401: a new access token from `POST /api/auth/token` with `{ clientId: "lms", refreshToken }` (the same call the QA frontend makes). A request that got a 401 is retried once, and the test gets an `auth-refresh` annotation.
 - If the refresh token is rejected: `/authorize` again. If that fails too, every test for that role fails with a message naming the setting to fix.
 
-**Credentials, in order of use:** `VYAGUTA_TOKEN_<ROLE>` → `VYAGUTA_REFRESH_<ROLE>` → refresh token in `.auth/<role>.json` → fixed `VYAGUTA_AUTH_<ROLE>` / `VYAGUTA_COOKIE_<ROLE>` (no refresh; `ACCESS_TOKEN` is accepted as the L&D bearer token). See `.env.example`.
+**Credentials, in order of use:** `VYAGUTA_TOKEN_<ROLE>` → `VYAGUTA_REFRESH_<ROLE>` → fixed `VYAGUTA_AUTH_<ROLE>` / `VYAGUTA_COOKIE_<ROLE>` (no refresh; `ACCESS_TOKEN` is accepted as the L&D bearer token). See `.env.example`.
 
 ### Run results
 
-| Run | Credentials | Passed | Failed | Skipped | Notes |
-|-----|-------------|--------|--------|---------|-------|
-| 1 — 2026-11-30 | None | 2 | 0 | 90 | API-03, API-24 returned 401 |
-| 2 — 2026-11-30 | L&D token | 30 | 3 | 59 | API-11 ×2, API-13 failed — test errors, not app bugs (N6, N7). Tests fixed |
-| 3 — 2026-11-30 | L&D token | 34 | 0 | 59 | All read-only tests pass. Skipped: write tests, Super Admin and Employee, seed S, 3 `fixme` |
-| 4 — 2026-11-30 | L&D token, `API_WRITE=1` (write specs only) | 42 | 5 | 6 | API-27 (DEF-1), API-40 (DEF-2). API-34, 35 failed only because their setup sent no logo (DEF-1); API-58 because the firewall blocks `<script>` in search. Tests fixed: a valid logo is sent by default, API-58 reads back by ID |
-| 5 — 2026-11-30 | L&D token, `API_WRITE=1` (E3 suite + E5 error tests) | 40 | 2 | 3 | Only DEF-1, DEF-2 fail. Real status codes recorded (§2). Reading back the emoji issuer through E2 found DEF-3 |
-| 6 — 2026-11-30 | Role tokens for L&D, Super Admin, Employee via `/api/auth/authorize` (fresh tokens each run) | 37 | 0 | 69 | First run with Super Admin and Employee: API-02 passes; Employee gets 403 on API-05 and API-25 (A6). No mid-run token refresh needed (~36 s). Skipped: 53 write tests, 11 DB checks (since removed), 4 seed S, 1 `fixme` |
-| 7 — 2026-11-30 | L&D token, `API_WRITE=1`, `DB_CHECKS=1` (DB-01 only) | 1 | 0 | 0 | DB-01 passes: certification row, both tag links, the custom tag's new row in `tags` (same ID as E5 returned) and in E6; earlier tags unchanged. Left on QA: certification id 40, tag id 47 |
-| 8 — 2026-11-30 | L&D, Super Admin, Employee; read tests only (`API_WRITE`, `SEED_S` forced off). First run of the reworked `auth/` code (one `ROLES` list) | 37 | 0 | 56 | Same as run 6: API-02 (Super Admin) passes; Employee gets 403 on API-05, API-25; no session gets 401 (API-03, 24). No token refresh needed (~37 s). API-20: 650 ms. API-68: 0 of 15 certifications inactive. API-71: a one-character search still returns all 15. Skipped: 51 write tests, 4 seed S, 1 `fixme`. Run twice with the same result; nothing written to QA |
+| Run | Level | Code version | Credentials and switches | Passed | Failed | Skipped | Notes |
+|-----|-------|--------------|--------------------------|--------|--------|---------|-------|
+| 1 — 2026-11-30 | API | not recorded | None | 2 | 0 | 90 | API-03, API-24 returned 401 |
+| 2 — 2026-11-30 | API | not recorded | L&D token | 30 | 3 | 59 | API-11 ×2, API-13 failed — test errors, not app bugs (N6, N7). Tests fixed |
+| 3 — 2026-11-30 | API | not recorded | L&D token | 34 | 0 | 59 | All read-only tests pass. Skipped: write tests, Super Admin and Employee, seed S, 3 `fixme` |
+| 4 — 2026-11-30 | API | not recorded | L&D token, `API_WRITE=1` (write specs only) | 42 | 5 | 6 | API-27 (DEF-1), API-40 (DEF-2). API-34, 35 failed only because their setup sent no logo (DEF-1); API-58 because the firewall blocks `<script>` in search. Tests fixed: a valid logo is sent by default, API-58 reads back by ID |
+| 5 — 2026-11-30 | API | not recorded | L&D token, `API_WRITE=1` (E3 suite + E5 error tests) | 40 | 2 | 3 | Only DEF-1, DEF-2 fail. Real status codes recorded (§2). Reading back the emoji issuer through E2 found DEF-3 |
+| 6 — 2026-11-30 | API | not recorded | Role tokens for L&D, Super Admin, Employee via `/api/auth/authorize` (fresh tokens each run) | 37 | 0 | 69 | First run with Super Admin and Employee: API-02 passes; Employee gets 403 on API-05 and API-25 (A6). No mid-run token refresh needed (~36 s). Skipped: 53 write tests, 11 DB checks (since removed), 4 seed S, 1 `fixme` |
+| 7 — 2026-11-30 | DB | not recorded | L&D token, `API_WRITE=1`, `DB_CHECKS=1` (DB-01 only) | 1 | 0 | 0 | DB-01 passes: certification row, both tag links, the custom tag's new row in `tags` (same ID as E5 returned) and in E6; earlier tags unchanged. Left on QA: certification id 40, tag id 47 |
+| 8 — 2026-11-30 | API | not recorded | L&D, Super Admin, Employee; read tests only (`API_WRITE`, `SEED_S` forced off). First run of the reworked `auth/` code (one `ROLES` list) | 37 | 0 | 56 | Same as run 6: API-02 (Super Admin) passes; Employee gets 403 on API-05, API-25; no session gets 401 (API-03, 24). No token refresh needed (~37 s). API-20: 650 ms. API-68: 0 of 15 certifications inactive. API-71: a one-character search still returns all 15. Skipped: 51 write tests, 4 seed S, 1 `fixme`. Run twice with the same result; nothing written to QA |
+
+The Level and Code version columns were added on 2026-12-04; runs 1 – 8 predate them, so their code version is *not recorded*.
 
 **Records left on QA by runs 4 – 7** (no delete endpoint): 13 issuers (ids 6 – 18), 12 certifications (ids 29 – 40), 4 tags (ids 44 – 47), all named `API Test …`.
 
@@ -330,7 +332,7 @@ Runs 2 – 5 used `ACCESS_TOKEN`, from run 6 `VYAGUTA_TOKEN_LD`; both are assume
 
 ## 8. Database checks
 
-Tests that check what the API stored, by reading the QA database. Read-only: queries go through `select()` in `db-tests/support/db.ts` (see "Database Rules" in `CLAUDE.md`). Tables and columns: `VGU-13148-certifications-db-schema.md`. They live in `db-tests/` and run with `pnpm test:db` (Playwright project `db`), only with `API_WRITE=1` and `DB_CHECKS=1`, from a machine on the QA network.
+Tests that check what the API stored, by reading the QA database. Read-only: queries go through `select()` in `utils/db/db.ts` (see "Database Rules" in `CLAUDE.md`). Tables and columns: `VGU-13148-certifications-db-schema.md`. They live in `tests/db-test/` and run with `pnpm test:db` (Playwright project `db`), only with `API_WRITE=1` and `DB_CHECKS=1`, from a machine on the QA network.
 
 | ID | Category | Source | Session | Steps | Expected (database and API) | Waiting on |
 |----|----------|--------|---------|-------|-----------------------------|------------|

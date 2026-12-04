@@ -3,7 +3,6 @@
   "private": true,
   "description": "QA assets for Vyaguta HRIS — L&D Certifications (AI Literacy program)",
   "scripts": {
-    "login:as": "node --no-warnings scripts/login-as.mts",
     "test:api": "playwright test --project=api",
     "test:api:list": "playwright test --project=api --list",
     "test:db": "playwright test --project=db",

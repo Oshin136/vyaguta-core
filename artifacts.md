@@ -7,6 +7,7 @@
 | Day 1 — AI Literacy | VGU-13149 & VGU-13152 (tabbed) | https://claude.ai/artifact/VFegAV1La6VpoQC9iTvUTZ |
 | Day 2 — Requirement Interrogation | VGU-13149 & VGU-13152 (tabbed) | https://claude.ai/artifact/Ln9tZ88A8fmK54wJe4snvL |
 | Day 3 — Test Data, API & DB | All six deliverables, tabbed: 3A test data · 3B API tests · 3C database · 3D defect · 3E summary · 3F comparison (version 2, 2026-11-30) | https://claude.ai/artifact/K8bEZfsCC6TbyAY44Hub2v |
+| Day 5 — Workflows & Capstone | 5a–5g on one page: what / why / how / problems / fix / output per task; VGU-13150 capstone runs (refreshed 2026-12-04: 5f done with runs 1–11, 5g playbook drafted and not yet reviewed by QA) | https://claude.ai/artifact/9Pgv6uCudv4dBW4sGiSxpX |
 
 ---
 
@@ -76,3 +77,10 @@
 | VGU-13152 | Day 3 · 3d structured defect: DEF-3 full report | `defects/VGU-13152-issuer-name-emoji-truncated-defect.md` |
 | VGU-13148 | Day 3 · 3e testing summary / handover | `reports/VGU-13148-certifications-testing-summary.md` |
 | VGU-13152 | Day 3 · 3f productivity comparison (times are Claude's labelled estimates) | `reports/VGU-13152-add-new-issuer-productivity-comparison.md` |
+| — | Day 5 · 5a Workflow 1: Requirement to Test (generic, any ticket; built from Days 1–2) | `workflows/requirement-to-test-workflow.md` |
+| — | Day 5 · 5b Workflow 2: Defect Investigation (generic; built from the Day 3 DEF-3 investigation) | `workflows/defect-investigation-workflow.md` |
+| — | Day 5 · 5c Workflow 3: Test Automation — scenario → AI draft → code review → execution → debug → PR (generic; built from the Day 3 API automation, runs 1–8; UI steps not tried yet) | `workflows/test-automation-workflow.md` |
+| — | Day 5 · 5d Reusable prompt library: requirement review, API testing (test design + run failures), bug report improvement, log analysis, RCA, test-data generation, code review, test summary (none run exactly as written yet) | `prompts/prompt-library.md` |
+| — | Day 5 · 5e governance / hallucination checklist (four areas: invented requirements, unverified SQL / code, exposed sensitive data, overstated root cause) | `templates/governance-checklist-template.md` |
+| VGU-13152 | Day 5 · 5e governance review of the VGU-13152 (Add New Issuer) deliverables; the first review covered all three tickets and found 84 findings (8 must-fix, all fixed), but no per-ticket count was kept | `reports/VGU-13148-certifications-governance-review.md` (short, by checklist area) |
+| — | Day 5 · test-writing rules used by Workflow 3: API (20 rules; also DB tests) and UI (20 rules; no UI tests exist yet, examples are sketches), both generic, with this project's details in `CLAUDE.md` § Test Environment | `.claude/rules/api-tests.md`, `.claude/rules/ui-tests.md` |

@@ -12,10 +12,10 @@
 import {
   test, expect, WRITE_ENABLED, WRITE_SKIP_REASON, TEST_NAME_PREFIX, recordStatus,
   listIssuers, listTags, certificationBody, createCertification, createdCertificationOf, createdSummary,
-} from '../api-tests/support/api';
-import { uniqueName } from '../api-tests/support/test-data';
-import { DB_CHECKS, DB_SKIP_REASON } from './support/db';
-import { allTagsInDb, tagsNamed, certificationRow, certificationTagLinks, type TagRow } from './support/db-queries';
+} from '../../../../utils/api/api';
+import { uniqueName } from '../../../../utils/api/test-data';
+import { DB_CHECKS, DB_SKIP_REASON } from '../../../../utils/db/db';
+import { allTagsInDb, tagsNamed, certificationRow, certificationTagLinks, type TagRow } from '../../../../utils/db/db-queries';
 
 test.describe('E5 create certification — database', () => {
   test.skip(!WRITE_ENABLED, WRITE_SKIP_REASON);

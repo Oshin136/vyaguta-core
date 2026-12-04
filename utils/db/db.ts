@@ -42,13 +42,55 @@ async function connectReadOnly() {
 
 /* ------------------------------ Read-only guard ------------------------------ */
 const ALLOWED_START = /^\s*(SELECT|SHOW|DESCRIBE|DESC|EXPLAIN)\b/i;
-const FORBIDDEN = /\b(INSERT|UPDATE|DELETE|REPLACE|ALTER|DROP|TRUNCATE|CREATE|GRANT|REVOKE|RENAME|LOAD|CALL|HANDLER|LOCK|SET)\b|\bINTO\s+(OUT|DUMP)FILE\b|\bFOR\s+UPDATE\b|\bLOCK\s+IN\s+SHARE\s+MODE\b/i;
+const FORBIDDEN = /\b(INSERT|UPDATE|DELETE|REPLACE|ALTER|DROP|TRUNCATE|CREATE|GRANT|REVOKE|RENAME|LOAD|LOAD_FILE|CALL|HANDLER|LOCK|SET|INTO)\b|\bFOR\s+(UPDATE|SHARE)\b/i;
 
-/** Throws unless `sql` is one read statement. String literals are ignored when checking keywords. */
-export function assertReadOnly(sql: string) {
-  const code = sql.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`/g, "''");
+/**
+ * Removes comments and blanks out string / quoted-name literals in ONE left-to-right pass, so a quote
+ * inside a comment (or a comment marker inside a string) can't hide text from the checks below.
+ * Throws on a slash-star-bang or slash-star-plus comment: MySQL runs the text inside the first as SQL.
+ */
+function stripCommentsAndLiterals(sql: string): string {
+  let out = '';
+  let i = 0;
+  while (i < sql.length) {
+    const c = sql[i];
+    const next = sql[i + 1];
+    if (c === "'" || c === '"' || c === '`') {
+      let j = i + 1;
+      for (; j < sql.length; j++) {
+        if (sql[j] === '\\' && c !== '`') { j++; continue; }
+        if (sql[j] === c) {
+          if (sql[j + 1] === c) { j++; continue; } // doubled quote inside the literal
+          break;
+        }
+      }
+      if (j >= sql.length) throw new Error('read-only guard: unterminated quote');
+      out += c === '`' ? '``' : "''";
+      i = j + 1;
+    } else if (c === '/' && next === '*') {
+      if (sql[i + 2] === '!' || sql[i + 2] === '+') throw new Error('read-only guard: executable comments are not allowed');
+      const j = sql.indexOf('*/', i + 2);
+      if (j === -1) throw new Error('read-only guard: unterminated comment');
+      out += ' ';
+      i = j + 2;
+    } else if (c === '#' || (c === '-' && next === '-' && (i + 2 >= sql.length || /\s/.test(sql[i + 2])))) {
+      // MySQL starts a "--" comment only when whitespace follows; "1--1" is arithmetic, so it stays visible to the checks.
+      const j = sql.indexOf('\n', i);
+      out += ' ';
+      i = j === -1 ? sql.length : j + 1;
+    } else {
+      out += c;
+      i++;
+    }
+  }
+  return out;
+}
+
+/** Throws unless `sql` is one read statement. Comments are removed and string literals ignored when checking keywords. */
+function assertReadOnly(sql: string) {
+  const code = stripCommentsAndLiterals(sql);
   if (!ALLOWED_START.test(code)) throw new Error('read-only guard: only SELECT / SHOW / DESCRIBE / EXPLAIN are allowed');
-  if (FORBIDDEN.test(code)) throw new Error('read-only guard: statement contains a write or locking keyword');
+  if (FORBIDDEN.test(code)) throw new Error('read-only guard: statement contains a write, file or locking keyword');
   if (code.replace(/;\s*$/, '').includes(';')) throw new Error('read-only guard: one statement at a time');
 }
 
@@ -68,7 +110,7 @@ export async function select<R extends mysql.RowDataPacket = mysql.RowDataPacket
   }
 }
 
-export interface DbStatus {
+interface DbStatus {
   connected: boolean;
   /** Round trip for connect + `SELECT 1`, in milliseconds. */
   ms: number;

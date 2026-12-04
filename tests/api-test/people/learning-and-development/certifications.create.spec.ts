@@ -11,13 +11,13 @@ import {
   listIssuers, listTags, allCertifications, findCertificationsByName,
   certificationBody, createCertification, createdCertificationOf,
   createdSummary, type Issuer, type Tag,
-} from './support/api';
+} from '../../../../utils/api/api';
 import {
   expectCertificationShape, expectCreatedCertificationBody, expectCertificationEchoes,
   expectNoServerError, expectRejected, expectParallelCreatesStoreOne, errorBodyKeys,
-  expectCertificationRejected,
-} from './support/assertions';
-import { uniqueName } from './support/test-data';
+  expectCertificationRejected, ASSUMED_4XX,
+} from '../../../../utils/api/assertions';
+import { uniqueName } from '../../../../utils/api/test-data';
 
 test.describe('E5 create certification', () => {
   test.skip(!WRITE_ENABLED, WRITE_SKIP_REASON);
@@ -72,9 +72,16 @@ test.describe('E5 create certification', () => {
   });
 
   test('API-48 Super Admin can create a certification', async ({ sa }) => {
-    const res = await createCertification(sa, body());
+    const data = body();
+    const res = await createCertification(sa, data);
     expect(res.status()).toBe(201);
     expectCreatedCertificationBody(await res.json());
+    const created = await createdCertificationOf(res);
+    // Read back through E1: exactly one record with that name, the one just created, with the values sent.
+    const found = await findCertificationsByName(sa, data.name as string);
+    expect(found, 'exactly one certification with that name').toHaveLength(1);
+    expect(found[0].id).toBe(created.id);
+    expectCertificationEchoes(found[0], { name: data.name as string, issuer, validityDuration: 36 });
   });
 
   test('API-49 Validity left out or null both mean "no expiration"', async ({ ld }, testInfo) => {
@@ -92,21 +99,21 @@ test.describe('E5 create certification', () => {
   });
 
   for (const [id, label, override] of [
-    ['API-50', 'empty name', { name: '' }],
-    ['API-50', 'missing name', { name: undefined }],
+    ['API-50a', 'empty name', { name: '' }],
+    ['API-50b', 'missing name', { name: undefined }],
     ['API-51', 'missing issuerId', { issuerId: undefined }],
-    ['API-52', 'unknown issuerId', { issuerId: 999999 }],
-    ['API-52', 'non-numeric issuerId', { issuerId: 'abc' }],
-    ['API-53', 'no tags (VGU-13149 G21)', { tags: [] }],
-    ['API-53', 'missing tags', { tags: undefined }],
+    ['API-52a', 'unknown issuerId', { issuerId: 999999 }],
+    ['API-52b', 'non-numeric issuerId', { issuerId: 'abc' }],
+    ['API-53a', 'no tags (VGU-13149 G21)', { tags: [] }],
+    ['API-53b', 'missing tags', { tags: undefined }],
   ] as const) {
     test(`${id} rejected: ${label}`, async ({ ld }, testInfo) => {
-      await expectCertificationRejected(testInfo, label, { as: ld, data: body(override as Record<string, unknown>) });
+      await expectCertificationRejected(testInfo, label, { as: ld, data: body(override as Record<string, unknown>), status: 400 });
     });
   }
 
-  for (const value of [0, -1, 1.5, 9999, '36']) {
-    test(`API-54 validityDuration ${JSON.stringify(value)} never causes a server error (A2)`, async ({ ld }, testInfo) => {
+  for (const [id, value] of [['API-54a', 0], ['API-54b', -1], ['API-54c', 1.5], ['API-54d', 9999], ['API-54e', '36']] as const) {
+    test(`${id} validityDuration ${JSON.stringify(value)} never causes a server error (A2)`, async ({ ld }, testInfo) => {
       const data = body({ validityDuration: value });
       const res = await createCertification(ld, data);
       recordStatus(testInfo, `validity ${JSON.stringify(value)}`, res);
@@ -133,9 +140,9 @@ test.describe('E5 create certification', () => {
     const data = body();
     expect((await createCertification(ld, data)).status()).toBe(201);
     const dup = await createCertification(ld, data);
-    recordStatus(testInfo, 'duplicate name', dup); // assumed 409
+    recordStatus(testInfo, 'duplicate name', dup);
     expectNoServerError(dup);
-    expectRejected(dup);
+    expectRejected(dup, 400); // run 5: duplicates are 400, not the 409 first assumed
     expect((await findCertificationsByName(ld, data.name as string)).length).toBe(1);
     const upper = await createCertification(ld, { ...data, name: (data.name as string).toUpperCase() });
     recordStatus(testInfo, 'upper-case duplicate', upper);
@@ -164,11 +171,11 @@ test.describe('E5 create certification', () => {
   });
 
   test('API-59 Employee cannot create a certification', async ({ emp, ld }, testInfo) => {
-    await expectCertificationRejected(testInfo, 'employee', { as: emp, reader: ld, data: body() });
+    await expectCertificationRejected(testInfo, 'employee', { as: emp, reader: ld, data: body(), status: ASSUMED_4XX }); // 403 assumed: not run with the Employee token yet
   });
 
   test('API-60 no session cannot create a certification', async ({ anon, ld }, testInfo) => {
-    await expectCertificationRejected(testInfo, 'no session', { as: anon, reader: ld, data: body() });
+    await expectCertificationRejected(testInfo, 'no session', { as: anon, reader: ld, data: body(), status: 401 });
   });
 
   test('API-61 a new certification raises its issuer\'s certificationCount by one', async ({ ld }) => {

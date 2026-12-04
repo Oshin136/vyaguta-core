@@ -1,4 +1,4 @@
-# VGU-13148 — L&D Certifications: Testing Summary (Day 3 · Task 3e)
+# VGU-13148 — L&D Certifications: Testing Summary
 
 **Type:** testing update / handover · **As of:** 2026-11-30 · **Environment:** QA (`https://qa.vyaguta.lftechnology.com.np`)
 **Scope:** VGU-13149 (Certifications page), VGU-13151 (Add New Certification), VGU-13152 (Add New Issuer).
@@ -9,12 +9,12 @@ Every statement below names its source in this repo. Where there is no evidence,
 
 ## 1. Headline
 
-- **API level:** QA was tested through its API in 8 runs on 2026-11-30. The latest run of each kind passed, except for **two failures, both real defects** (DEF-1, DEF-2). A **third defect** (DEF-3) was found by reading data back.
+- **API level:** QA was tested through its API in 8 runs on 2026-11-30. The latest run of each kind passed, except for **two failures, both real defects** (DEF-1, DEF-2); the latest write run (run 5) covered only part of the write tests. A **third defect** (DEF-3) was found by reading data back.
 
 | Area | Status | Source |
 |---|---|---|
 | API read tests (E1, E2, E6), as L&D, Super Admin and Employee | ✅ 37 passed, 0 failed (run 8; same as run 6) | API pack §7, Run results |
-| API write tests (E3, E5), as L&D | ⚠ 40 passed, **2 failed: DEF-1, DEF-2** (run 5) | API pack §7, run 5 |
+| API write tests (E3, E5), as L&D | ⚠ Run 5 covered the E3 suite and the E5 error tests only: 40 passed, **2 failed: DEF-1, DEF-2**. E5 tests not in run 5 have their latest result in run 4. API-58 failed in run 4 (firewall) and was fixed in the test; whether run 5 re-ran it isn't recorded | API pack §7, runs 4 – 5 |
 | Database check (DB-01) | ✅ Passed (run 7) | API pack §7, run 7; §8 |
 
 ---
@@ -36,19 +36,19 @@ None of these is logged in Jira yet (API pack §6.3).
 | Item | Count | Source |
 |---|---|---|
 | API tests designed | 71 (API-01 – API-71), across 13 categories: positive, negative, boundary, auth, role, duplicate, idempotency, concurrency, schema, response time, pagination, security, data integrity | API pack §3, §4 |
-| API tests automated | All except 3 `fixme`: API-04 (needs an expired session), API-33, API-70 (need limits no AC states). A few IDs are checked inside another test (API-36 in API-34, API-42 in API-41) | API pack §7; `api-tests/` |
+| API tests automated | All except 3 `fixme`: API-04 (needs an expired session), API-33, API-70 (need limits no AC states). A few IDs are checked inside another test (API-36 in API-34, API-42 in API-41) | API pack §7; `tests/api-test/` |
 | DB tests | 1 (DB-01), passed | API pack §8, run 7 |
 | Test-data rows | 127 (VGU-13149: 81, VGU-13152: 46) | The two matrices in `test-data/` |
 
-**Run history** (API pack §7, all 2026-11-30):
+**Run history** (API pack §7, all 2026-11-30, before the latest uncommitted edits to `tests/api-test/`; none of those edits has been run):
 
 | Run | What ran | Passed | Failed | Notes |
 |-----|----------|--------|--------|-------|
 | 1 | No credentials | 2 | 0 | Only the no-session checks could run |
 | 2 | L&D, read tests | 30 | 3 | All 3 were test errors, not app bugs; tests fixed |
 | 3 | L&D, read tests | 34 | 0 | |
-| 4 | L&D, write tests | 42 | 5 | 2 defects (DEF-1, DEF-2); 3 test problems, fixed |
-| 5 | L&D, write tests | 40 | 2 | Only DEF-1, DEF-2 fail; DEF-3 found by reading back |
+| 4 | L&D, write specs only | 42 | 5 | 2 defects (DEF-1, DEF-2); 3 test problems, fixed |
+| 5 | L&D, E3 suite + E5 error tests (not all write tests) | 40 | 2 | Only DEF-1, DEF-2 fail; DEF-3 found by reading back (seen once) |
 | 6 | L&D, Super Admin, Employee, read tests | 37 | 0 | First run with all three roles |
 | 7 | L&D, DB-01 | 1 | 0 | |
 | 8 | L&D, Super Admin, Employee, read tests | 37 | 0 | Same as run 6; no token refresh needed |

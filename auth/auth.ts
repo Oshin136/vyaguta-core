@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import { request, type APIRequestContext, type APIResponse, type TestInfo } from '@playwright/test';
 
@@ -14,7 +13,7 @@ import { request, type APIRequestContext, type APIResponse, type TestInfo } from
  *
  * What this module does, per role:
  * - First request of the run: gets a NEW token pair from /authorize (or, without a role token,
- *   a new access token from a saved refresh token). Old access tokens are never reused.
+ *   a new access token from VYAGUTA_REFRESH_<ROLE>). Old access tokens are never reused.
  * - Before each request: refreshes if the access token expires within REFRESH_MARGIN_S.
  * - On a 401: refreshes once and retries the request once.
  * - Refresh uses /token with the refresh token; if that fails, /authorize again (when a role
@@ -29,7 +28,6 @@ import { request, type APIRequestContext, type APIResponse, type TestInfo } from
  * To add a role, add one line here. Everything else follows from it:
  * - tests get a client with the code name: `async ({ pmt }) => …`
  * - credentials come from VYAGUTA_TOKEN_<CODE> (or _REFRESH_ / _AUTH_ / _COOKIE_) in .env
- * - `pnpm login:as <code>` signs in through a browser and saves .auth/<code>.json
  * Code names: short, lower-case letters only, never `anon` (that is the not-signed-in client).
  */
 export const ROLES = {
@@ -44,45 +42,18 @@ export const ROLE_NAMES = Object.keys(ROLES) as Role[];
 for (const r of ROLE_NAMES) {
   if ((r as string) === 'anon' || !/^[a-z]+$/.test(r)) throw new Error(`Invalid role code "${r}" in ROLES (auth.ts): use lower-case letters, not "anon".`);
 }
-export const authFile = (role: Role) => path.join(process.cwd(), '.auth', `${role}.json`);
+/** The browser state UI tests load (tests/ui-test/auth.setup.ts writes it each run). Gitignored with .auth/. */
+export const stateFile = (role: Role) => path.join(process.cwd(), '.auth', `${role}.state.json`);
 
 const REFRESH_MARGIN_S = 60;
 const CLIENT_ID = process.env.VYAGUTA_AUTH_CLIENT_ID || 'lms';
 const authorizePath = () => process.env.VYAGUTA_AUTH_AUTHORIZE_PATH || '/api/auth/authorize';
 const tokenPath = () => process.env.VYAGUTA_AUTH_TOKEN_PATH || '/api/auth/token';
 
-/* ------------------------------ Saved file ------------------------------ */
-
-/** What `pnpm login:as <role>` saves. Older files (Playwright storageState) are still read. */
-export interface SavedAuth {
-  refreshToken?: string;
-  accessToken?: string;
-  savedAt?: string;
-  storageState?: { cookies?: { name: string; value: string }[] };
-}
-
-export function readSaved(role: Role): SavedAuth | undefined {
-  const file = authFile(role);
-  if (!fs.existsSync(file)) return undefined;
-  const saved = JSON.parse(fs.readFileSync(file, 'utf8')) as SavedAuth;
-  const cookie = (name: string) => saved.storageState?.cookies?.find((c) => c.name === name)?.value;
-  return {
-    ...saved,
-    refreshToken: saved.refreshToken ?? cookie('refreshToken'),
-    accessToken: saved.accessToken ?? cookie('accessToken'),
-  };
-}
-
-export function writeSaved(role: Role, data: { refreshToken: string; accessToken?: string }) {
-  const file = authFile(role);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify({ ...data, savedAt: new Date().toISOString() }, null, 2));
-}
-
 /* ------------------------------ Endpoints ------------------------------- */
 
 /** `exp` of a JWT in seconds, or undefined if the token isn't a readable JWT. */
-export function jwtExpiry(token: string): number | undefined {
+function jwtExpiry(token: string): number | undefined {
   try {
     const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
     return typeof payload.exp === 'number' ? payload.exp : undefined;
@@ -126,7 +97,7 @@ async function withClient<T>(baseURL: string, fn: (ctx: APIRequestContext) => Pr
 }
 
 /** GET /authorize with the role token → a new access token and refresh token. */
-export function authorize(baseURL: string, roleToken: string) {
+function authorize(baseURL: string, roleToken: string) {
   return withClient(baseURL, async (ctx) =>
     tokensFrom(
       await ctx.get(authorizePath(), { params: { clientId: CLIENT_ID, token: roleToken }, maxRedirects: 0 }),
@@ -136,7 +107,7 @@ export function authorize(baseURL: string, roleToken: string) {
 }
 
 /** POST /token with the refresh token → a new access token (and a new refresh token, if rotated). */
-export function exchangeRefreshToken(baseURL: string, refreshToken: string) {
+function exchangeRefreshToken(baseURL: string, refreshToken: string) {
   return withClient(baseURL, async (ctx) =>
     tokensFrom(await ctx.post(tokenPath(), { data: { clientId: CLIENT_ID, refreshToken } }), 'Refreshing the access token'),
   );
@@ -145,7 +116,7 @@ export function exchangeRefreshToken(baseURL: string, refreshToken: string) {
 /* ------------------------- Per-role token source ------------------------- */
 
 type Source =
-  | { kind: 'managed'; roleToken?: string; refreshToken?: string; refreshFrom?: 'env' | 'file' }
+  | { kind: 'managed'; roleToken?: string; refreshToken?: string; refreshFrom?: 'env' }
   | { kind: 'static'; headers: Record<string, string> }
   | { kind: 'none'; reason: string };
 
@@ -156,8 +127,6 @@ function sourceFor(role: Role): Source {
 
   const envRefresh = process.env[`VYAGUTA_REFRESH_${key}`]?.trim();
   if (envRefresh) return { kind: 'managed', refreshToken: envRefresh, refreshFrom: 'env' };
-  const saved = readSaved(role);
-  if (saved?.refreshToken) return { kind: 'managed', refreshToken: saved.refreshToken, refreshFrom: 'file' };
 
   // Fallback: a fixed access token or cookie copied from DevTools. Can't be refreshed.
   const auth = (process.env[`VYAGUTA_AUTH_${key}`] || (role === 'ld' ? process.env.ACCESS_TOKEN : ''))?.trim();
@@ -173,7 +142,7 @@ function sourceFor(role: Role): Source {
   }
   return {
     kind: 'none',
-    reason: `No ${ROLE_LABEL[role]} credentials. Set VYAGUTA_TOKEN_${key} in .env, or run "pnpm login:as ${role}".`,
+    reason: `No ${ROLE_LABEL[role]} credentials. Set VYAGUTA_TOKEN_${key} in .env.`,
   };
 }
 
@@ -182,7 +151,7 @@ class TokenManager {
   private accessToken?: string;
   private refreshToken?: string;
   private roleToken?: string;
-  private refreshFrom?: 'env' | 'file';
+  private refreshFrom?: 'env';
   private inFlight?: Promise<string>;
   private failure?: Error;
 
@@ -190,6 +159,11 @@ class TokenManager {
     this.roleToken = source.roleToken;
     this.refreshToken = source.refreshToken;
     this.refreshFrom = source.refreshFrom;
+  }
+
+  /** The refresh token that goes with the current access token (after `get()`). */
+  get currentRefreshToken() {
+    return this.refreshToken;
   }
 
   /** The current token; a new one first if there is none yet or it expires soon. */
@@ -207,7 +181,7 @@ class TokenManager {
         const key = this.role.toUpperCase();
         const fix = this.roleToken
           ? `Check VYAGUTA_TOKEN_${key} in .env — the role token may have expired.`
-          : `The refresh token has probably expired — run "pnpm login:as ${this.role}" again, or set VYAGUTA_TOKEN_${key}.`;
+          : `The refresh token has probably expired — set VYAGUTA_TOKEN_${key} in .env.`;
         this.failure = new AuthError(`${ROLE_LABEL[this.role]}: ${msg}. ${fix}`);
         throw this.failure;
       })
@@ -238,13 +212,34 @@ class TokenManager {
 
   private rotate(next: TokenPair) {
     this.refreshToken = next.refreshToken;
-    if (this.refreshFrom === 'file') writeSaved(this.role, { refreshToken: next.refreshToken!, accessToken: next.accessToken });
-    else if (this.refreshFrom === 'env')
+    if (this.refreshFrom === 'env')
       console.warn(`[auth] The ${ROLE_LABEL[this.role]} refresh token was rotated. Update VYAGUTA_REFRESH_${this.role.toUpperCase()} in .env.`);
   }
 }
 
 const managers = new Map<Role, TokenManager>();
+
+/**
+ * Cookies that put a browser in the signed-in state of `role`, for UI tests (the app keeps its tokens in the
+ * `accessToken` and `refreshToken` cookies, the same cookies a real sign-in leaves). Built from the same
+ * token source as the API clients, so each run gets a fresh pair and nothing is saved or typed into the sign-in page.
+ * Throws an AuthError when the role has only a fixed token or no credentials (a browser needs a managed pair).
+ */
+export async function browserCookies(role: Role, baseURL: string) {
+  const source = sourceFor(role);
+  if (source.kind !== 'managed') {
+    throw new AuthError(source.kind === 'none' ? source.reason : `${ROLE_LABEL[role]} has only a fixed token: a browser session needs VYAGUTA_TOKEN_${role.toUpperCase()} or VYAGUTA_REFRESH_${role.toUpperCase()}.`);
+  }
+  let manager = managers.get(role);
+  if (!manager) managers.set(role, (manager = new TokenManager(role, baseURL, source)));
+  const accessToken = await manager.get();
+  const refreshToken = manager.currentRefreshToken;
+  const base = { domain: new URL(baseURL).hostname, path: '/', httpOnly: false, secure: baseURL.startsWith('https'), sameSite: 'Lax' as const, expires: -1 };
+  return [
+    { ...base, name: 'accessToken', value: accessToken },
+    ...(refreshToken ? [{ ...base, name: 'refreshToken', value: refreshToken }] : []),
+  ];
+}
 
 /* ------------------------- Authenticated client ------------------------- */
 

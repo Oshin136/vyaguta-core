@@ -25,4 +25,9 @@ Also applies: `.claude/rules/evidence.md` (sourcing, labels, no estimated figure
 | Probable layer | Per layer (UI, API, database, configuration): its finding and the basis for it. The exact mechanism stays *not confirmed* until a test shows it |
 | Retest | How to check the fix, including related areas not checked yet |
 
-Optional: "Possible fixes (for the team to decide)". A suggestion only, never presented as the cause.
+Optional:
+- **Ruled out:** each hypothesis (`H1` …) that a check disproved, with the check, so nobody repeats it.
+- **Test gap:** whether any test passed while the bug existed, why existing tests missed it, and which test catches it now (or why none can yet).
+- "Possible fixes (for the team to decide)". A suggestion only, never presented as the cause.
+
+How to investigate a failure before writing the report: `workflows/defect-investigation-workflow.md`. Evidence items are numbered `EV1` … in the report's Evidence section.

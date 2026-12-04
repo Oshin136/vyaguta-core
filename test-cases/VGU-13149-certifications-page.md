@@ -69,7 +69,7 @@
 | 6.3 | Single issuer selection | Select one issuer | Table filters to show only certifications from that issuer |
 | 6.4 | Multi-select issuers | Select two or more issuers | Table shows certifications from any of the selected issuers (OR logic: blocked by G11) |
 | 6.5 | Deselecting all issuers clears filter | Select issuer(s) → Deselect all | Full unfiltered list is restored |
-| 6.6 | Issuer filter combined with search | Select an issuer and type a search term | Only records matching both conditions shown |
+| 6.6 | Issuer filter combined with search | Select an issuer and type a search term | Only records matching both conditions shown (AND logic: blocked by G11) |
 | 6.7 | Filter updates "Showing X of X" count | Apply an issuer filter | Count above table updates correctly |
 
 ---
@@ -118,7 +118,7 @@ The AC is silent on these points. A test case marked "blocked by Gn" can't be pa
 |----|----------|----------------|---------------------|--------|
 | G1 | What is the Expiring Soon threshold? Is it counted in days or calendar months, and is the last day included? | Without it, no expiry date can be placed on either side of the boundary | 2.4, 9.6 | Open |
 | G2 | Is a certification that expires **today** counted as Expiring Soon or Overdue? | The same holder could be counted in either column | 2.4, 9.6, 9.7 | Open |
-| G3 | How are Holders counted: distinct users only? Are deactivated or resigned employees included? | A user linked twice, or a former employee, changes the count | 2.4, 9.5 | Open — schema hint: VGU-13148 SC5 (same employee can hold a certification twice), SQ5 |
+| G3 | How are Holders counted: distinct users only? Are deactivated or resigned employees included? Do expired holders count? (observed on QA: they are left out of Holders and counted under Overdue; not confirmed) | A user linked twice, or a former employee, changes the count | 2.4, 9.5, 9.7 | Open — schema hint: VGU-13148 SC5 (same employee can hold a certification twice), SQ5 |
 | G4 | How does search match: contains or starts-with? Accent-insensitive? Are leading/trailing spaces trimmed, and what does a whitespace-only search do? Does the same apply to "Search issuer"? Is there a minimum length? (The API ignores one-character searches and returns everything — observed on QA, 2026-11-30.) | 5.2 says "contain", but the rest is undefined | 5.2, 5.4, 5.5, 6.2 | Open |
 | G5 | When does search run (as you type, after a pause, on Enter), and does it re-fetch from the server or filter in the browser? Which loading indicator is shown? | 3.2 can't be tested if search never re-fetches | 3.2, 5.1 – 5.6 | Open |
 | G6 | Is there a maximum length for the search input? | Very long input can't be checked against a limit | 8.4 | Open |

@@ -1,8 +1,19 @@
 /** Names and fake files the tests send. */
 
-/** Unique, recognisable names, so test records on QA can be found later. */
-export const uniqueName = (prefix: string) =>
-  `${prefix} ${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}-${Math.floor(Math.random() * 1e4)}`;
+/** Test records start with these, so they're easy to spot on QA (no delete endpoint: CLAUDE.md Test Environment). */
+export const TEST_NAME_PREFIX = 'API Test';
+const UI_TEST_NAME_PREFIX = 'UI Test'; // for UI tests (planned)
+
+/**
+ * Unique, recognisable names, so test records on QA can be found later. Throws unless `prefix` starts
+ * with one of the test prefixes, so no test can create a record through it that doesn't look like one.
+ */
+export const uniqueName = (prefix: string) => {
+  if (![TEST_NAME_PREFIX, UI_TEST_NAME_PREFIX].some((p) => prefix.startsWith(p))) {
+    throw new Error(`uniqueName("${prefix}"): test record names must start with "${TEST_NAME_PREFIX}" or "${UI_TEST_NAME_PREFIX}"`);
+  }
+  return `${prefix} ${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}-${Math.floor(Math.random() * 1e4)}`;
+};
 
 /** 1×1 transparent PNG. Padding after IEND keeps it a valid PNG while reaching an exact byte size. */
 export const PNG_1X1 = Buffer.from(

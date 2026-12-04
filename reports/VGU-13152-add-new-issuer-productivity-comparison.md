@@ -1,4 +1,4 @@
-# VGU-13152 — Add New Issuer: Manual vs AI-Assisted (Day 3 · Task 3f)
+# VGU-13152 — Add New Issuer: Manual vs AI-Assisted
 
 **Feature:** Add New Issuer (VGU-13152), and its API E3 `POST /api/core/certification-issuers`. **As of:** 2026-11-30.
 **Manual** = QA working without AI. **AI-assisted** = a structured prompt, then human review and fixing (how the final deliverables were made).
@@ -38,7 +38,7 @@ The worst AI error: accepting GIF, SVG and WebP. A test suite built on it would 
 
 - **Speed (estimated):** AI-assisted work saved an estimated **3.4 – 9.7 h, about 25 – 57 %**. Most of it comes from the API tests and the test-data matrix: large, repetitive work.
 - **The defect report shows no clear saving.** Checking every claim against the evidence takes about as long as writing it.
-- **AI alone isn't usable without review.** 36 % of its scenarios were hallucinations, and it would have missed the defects.
+- **AI alone isn't usable without review.** 36 % of its scenarios were hallucinations, and it would likely have missed most of the defects (likely, not tested).
 - **Review is where the value comes from:** no recorded hallucinations, all 13 missed checks covered, 3 real defects found.
 
 ## 4. Limits
