@@ -51,8 +51,8 @@
 **Problem:** my scan printed one database password from your local `.env` into this conversation. The file is not in git, but treat the password as exposed.
 
 **Still open**
-- A real person's name is in the Assignee field of the VGU-13152 test-case file **(checked)**.
-- The internal QA address appears in the DEF-3 report and the testing summary. This matters only if the repository is public.
+- A real person's name was in the Assignee field of the VGU-13152 test-case file **(checked)**. Removed 2026-12-04.
+- The internal QA address appeared in the DEF-3 report and the testing summary, and the repository is public. Removed from the files 2026-12-04 (it stays in git history).
 
 **Not checked:** whether what was pasted into AI was cleaned first. Only the people who ran the sessions can say.
 
@@ -77,7 +77,7 @@
 ## What to do next
 
 1. Rotate the QA database password.
-2. Replace the person's name in the Assignee field with a role.
+2. ~~Replace the person's name in the Assignee field with a role.~~ Done 2026-12-04.
 3. Fix the open items that change what a reader believes: the scenario total, the records-left counts, the summary's missing sections and the estimate labels.
 4. Re-run the API tests in an approved run, since the pass claims describe older code.
 5. Update the published Day 3 artifact to match the corrected wording.

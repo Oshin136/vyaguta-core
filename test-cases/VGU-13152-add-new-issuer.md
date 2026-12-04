@@ -2,7 +2,7 @@
 
 **Ticket:** VGU-13152  
 **Summary:** As an L&D user, I want to add a new certification issuer with a logo so that certifications can be grouped under verified providers.  
-**Status:** TO DO | **Priority:** Medium | **Assignee:** Anish Shrestha
+**Status:** TO DO | **Priority:** Medium | **Assignee:** Developer (name removed)
 
 ---
 

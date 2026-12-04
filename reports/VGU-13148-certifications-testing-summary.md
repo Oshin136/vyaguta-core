@@ -1,6 +1,6 @@
 # VGU-13148 — L&D Certifications: Testing Summary
 
-**Type:** testing update / handover · **As of:** 2026-11-30 · **Environment:** QA (`https://qa.vyaguta.lftechnology.com.np`)
+**Type:** testing update / handover · **As of:** 2026-11-30 · **Environment:** QA (`VYAGUTA_BASE_URL`)
 **Scope:** VGU-13149 (Certifications page), VGU-13151 (Add New Certification), VGU-13152 (Add New Issuer).
 
 Every statement below names its source in this repo. Where there is no evidence, the summary says "not tested" or "unknown" instead.

@@ -21,7 +21,7 @@
 
 ## 1. Endpoints
 
-Base URL: `https://qa.vyaguta.lftechnology.com.np`. Backend: NestJS behind CloudFront. The logo is uploaded as part of E3; there is no separate upload endpoint (E4 is unused).
+Base URL: the QA environment (`VYAGUTA_BASE_URL` in `.env`; not kept in this repo). Backend: NestJS behind CloudFront. The logo is uploaded as part of E3; there is no separate upload endpoint (E4 is unused).
 
 | ID | Method & path | Purpose | Request | Response (`200` / `201`) |
 |----|---------------|---------|---------|--------------------------|

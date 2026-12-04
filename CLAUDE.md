@@ -134,7 +134,7 @@ The QA database is shared with other users, and the available DB user can read, 
 
 | Topic | This project |
 |-------|--------------|
-| Environment | QA only: `baseURL` from `VYAGUTA_BASE_URL` (QA by default). Never production. QA is shared with other people |
+| Environment | QA only: `baseURL` from `VYAGUTA_BASE_URL`, set in `.env` (no default: the QA address is not kept in this public repo). Never production. QA is shared with other people |
 | Cleanup | Not possible: no delete endpoint, and the DB is read-only (Database Rules). Every record a run creates stays on QA |
 | So | Writes off by default, never add cleanup, `workers: 1`, never repeat write tests (`--repeat-each`) |
 | Writes | Behind a switch: API writes `API_WRITE=1`; DB tests need `API_WRITE=1` and `DB_CHECKS=1` (`db-tests.md`); UI writes `UI_WRITE=1` (planned). Each `describe` block of write tests starts by skipping unless *its* switch is on — `test.skip(!WRITE_ENABLED, WRITE_SKIP_REASON)` for API and DB tests (`API_WRITE`), the UI switch's own constant for UI tests (`UI_WRITE`, name planned) — on the block, not the whole spec, so tests in the same spec that save nothing (UI rule 18) still run; DB tests also with `test.skip(!DB_CHECKS, DB_SKIP_REASON)`. Every record name **must** start with the test prefix — `uniqueName('API Test …')` for API and DB tests, `uniqueName('UI Test …')` for UI tests — `uniqueName()` throws on any other prefix, but names built by hand (API-37, API-38, API-58) don't go through it, so review still checks them. Turning a write switch on needs the user's OK (Database Rules). Creates call `trackCreated`, and `afterAll` prints `createdSummary()`. Switch names and prefixes: `code-names.md` |
