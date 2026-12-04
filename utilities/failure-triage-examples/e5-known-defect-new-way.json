@@ -1,0 +1,41 @@
+{
+ "stats": {
+  "startTime": "2026-12-04T00:00:00Z",
+  "expected": 0,
+  "unexpected": 1,
+  "flaky": 0,
+  "skipped": 0
+ },
+ "suites": [
+  {
+   "title": "made-up",
+   "specs": [
+    {
+     "title": "API-27 an issuer with no logo is created",
+     "file": "tests/api-test/people/learning-and-development/issuers.create.spec.ts",
+     "line": 30,
+     "tests": [
+      {
+       "projectName": "api",
+       "expectedStatus": "passed",
+       "status": "unexpected",
+       "annotations": [],
+       "results": [
+        {
+         "status": "failed",
+         "retry": 0,
+         "errors": [
+          {
+           "message": "Error: logo is optional (VGU-13152 TC 3.5)\n\nexpect(received).toBe(expected)\n\nExpected: 201\nReceived: 422"
+          }
+         ],
+         "attachments": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

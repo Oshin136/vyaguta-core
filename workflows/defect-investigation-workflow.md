@@ -43,6 +43,8 @@ Most steps have the same parts: **Do** · **Check** · **Output** · **Done when
 
 Work out exactly what failed before asking anyone, human or AI.
 
+**Failures from an automated run: triage the whole run first.** Run `/triage-failures` (the failure-triage assistant, `utilities/failure-triage-design-note.md`). It sorts every failure in the run into a likely cause and links it to a known `DEF-n`, `Gn` or finding; you give each row a verdict. Rows you close as a known cause stop there. Rows marked "Possible new defect" or "Can't tell", and any row whose category you changed, continue here: take the test ID, error and grouping from the triage table, answer the questions below that it doesn't cover (reproduce, rule out the obvious), and go on to step 2. *Status: built and tested (Day 6, 2026-12-04, design note §6) on 2 real failing runs plus made-up inputs. Known weakness: a known-defect test failing a new way is first labelled as the known defect — always compare the received result with the defect's actual result.*
+
 | Question | Why it matters |
 |----------|----------------|
 | Which test or flow, which step, which assertion? | The error message can mislead (e.g. a "30 s timeout" after 6 s) |

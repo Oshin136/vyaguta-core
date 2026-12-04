@@ -8,6 +8,7 @@
 | Day 2 — Requirement Interrogation | VGU-13149 & VGU-13152 (tabbed) | https://claude.ai/artifact/Ln9tZ88A8fmK54wJe4snvL |
 | Day 3 — Test Data, API & DB | All six deliverables, tabbed: 3A test data · 3B API tests · 3C database · 3D defect · 3E summary · 3F comparison (version 2, 2026-11-30) | https://claude.ai/artifact/K8bEZfsCC6TbyAY44Hub2v |
 | Day 5 — Workflows & Capstone | 5a–5g on one page: what / why / how / problems / fix / output per task; VGU-13150 capstone runs (refreshed 2026-12-04: 5f done with runs 1–11, 5g playbook drafted and not yet reviewed by QA) | https://claude.ai/artifact/9Pgv6uCudv4dBW4sGiSxpX |
+| Day 6 — AI-Powered QA Utility | Failure-triage assistant, 6a–6f on one page: problem, design, test results on 7 inputs, safety S1–S10, limitations, measures (time saved not measured yet), QA defense | https://claude.ai/artifact/MJYg9x2zHmjd4v5K7abFyb |
 
 ---
 
@@ -83,4 +84,7 @@
 | — | Day 5 · 5d Reusable prompt library: requirement review, API testing (test design + run failures), bug report improvement, log analysis, RCA, test-data generation, code review, test summary (none run exactly as written yet) | `prompts/prompt-library.md` |
 | — | Day 5 · 5e governance / hallucination checklist (four areas: invented requirements, unverified SQL / code, exposed sensitive data, overstated root cause) | `templates/governance-checklist-template.md` |
 | VGU-13152 | Day 5 · 5e governance review of the VGU-13152 (Add New Issuer) deliverables; the first review covered all three tickets and found 84 findings (8 must-fix, all fixed), but no per-ticket count was kept | `reports/VGU-13148-certifications-governance-review.md` (short, by checklist area) |
+| — | Day 6 · failure-triage assistant (6a–6f): design note with problem, design, test results on 7 inputs, privacy / safety checks S1–S10, limitations L1–L10, submission and demo. Time saved for a person not measured yet | `utilities/failure-triage-design-note.md` |
+| — | Day 6 · the utility: stage A script (`pnpm triage`) and stage B slash command (`/triage-failures`) | `scripts/triage-failures.mts`, `.claude/commands/triage-failures.md` |
+| — | Day 6 · example inputs and outputs (2 made-up input reports, packets of 2 real runs — E6 trimmed — and the AI tables in the README) | `utilities/failure-triage-examples/` |
 | — | Day 5 · test-writing rules used by Workflow 3: API (20 rules; also DB tests) and UI (20 rules; no UI tests exist yet, examples are sketches), both generic, with this project's details in `CLAUDE.md` § Test Environment | `.claude/rules/api-tests.md`, `.claude/rules/ui-tests.md` |

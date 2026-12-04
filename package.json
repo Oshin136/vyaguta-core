@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "db:ping": "node --no-warnings scripts/db-ping.mts",
     "db:schema": "node --no-warnings scripts/db-schema.mts",
-    "trace": "node --no-warnings scripts/check-traceability.mts"
+    "trace": "node --no-warnings scripts/check-traceability.mts",
+    "triage": "node --no-warnings scripts/triage-failures.mts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
