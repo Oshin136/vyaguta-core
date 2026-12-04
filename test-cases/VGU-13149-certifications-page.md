@@ -2,7 +2,7 @@
 
 **Ticket:** VGU-13149  
 **Summary:** As an L&D user, I want to view, search, and filter all certifications on the Certifications page so that I can track company-wide credential metrics.  
-**Status:** TO DO | **Priority:** Medium | **Assignee:** Anish Shrestha
+**Status:** TO DO | **Priority:** Medium | **Assignee:** Developer (name removed)
 
 ---
 

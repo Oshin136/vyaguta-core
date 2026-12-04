@@ -9,6 +9,7 @@
 | Day 3 — Test Data, API & DB | All six deliverables, tabbed: 3A test data · 3B API tests · 3C database · 3D defect · 3E summary · 3F comparison (version 2, 2026-11-30) | https://claude.ai/artifact/K8bEZfsCC6TbyAY44Hub2v |
 | Day 5 — Workflows & Capstone | 5a–5g on one page: what / why / how / problems / fix / output per task; VGU-13150 capstone runs (refreshed 2026-12-04: 5f done with runs 1–11, 5g playbook drafted and not yet reviewed by QA) | https://claude.ai/artifact/9Pgv6uCudv4dBW4sGiSxpX |
 | Day 6 — AI-Powered QA Utility | Failure-triage assistant, 6a–6f on one page: problem, design, test results on 7 inputs, safety S1–S10, limitations, measures (time saved not measured yet), QA defense | https://claude.ai/artifact/MJYg9x2zHmjd4v5K7abFyb |
+| Day 7 — Learning Documentation | One structured report, sections 1–7 (learning journey, key learnings, practical evidence, AI vs human QA, challenges, real-world application, takeaways) plus evidence index; Claude Doc, also exported to PDF (2026-12-04) | https://claude.ai/artifact/5rmRJiXiret98cwnXVhfV2 |
 
 ---
 

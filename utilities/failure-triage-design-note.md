@@ -211,7 +211,7 @@ Checked 2026-12-04 against the code as it is now (uncommitted). ✅ = checked an
 
 | # | Check | How it was checked | Result |
 |---|-------|--------------------|--------|
-| S1 | No production data | The script makes no requests; it reads a report from runs that use `VYAGUTA_BASE_URL` (QA by default, never production — CLAUDE.md). The 6d runs went to QA or to `127.0.0.1:9` | ✅ — but the tool can't tell which environment a report came from; triaging a production report would need the same care as reading it |
+| S1 | No production data | The script makes no requests; it reads a report from runs that use `VYAGUTA_BASE_URL` (set in `.env`, QA only, never production — CLAUDE.md). The 6d runs went to QA or to `127.0.0.1:9` | ✅ — but the tool can't tell which environment a report came from; triaging a production report would need the same care as reading it |
 | S2 | No network, no database | Imports are `fs`, `path`, `child_process`, `util` only. No `fetch`, HTTP client, `mysql2` or `utils/db/`. The one `child_process` call is `git rev-parse --short HEAD`, with fixed arguments | ✅ |
 | S3 | No destructive code | Writes: one file, `test-results/triage-packet.md` (fixed path). Deletes: only that same file, before each run, so an old packet is never read as new. Nothing writes to QA, the DB, `.env` or the repo. The AI step runs no code it writes | ✅ |
 | S4 | Packet stays out of git | `git check-ignore` → ignored by `.gitignore` line `test-results/` | ✅ |

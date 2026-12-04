@@ -12,9 +12,10 @@ try {
  * API tests for L&D Certifications (VGU-13149, VGU-13151, VGU-13152).
  * Design and expected results: api-test-packs/VGU-13148-certifications-api-test-pack.md
  *
- * Base URL defaults to the QA environment. Never point this at production.
+ * Base URL comes from VYAGUTA_BASE_URL in .env (the QA environment). Never production.
  */
-const baseURL = process.env.VYAGUTA_BASE_URL ?? 'https://qa.vyaguta.lftechnology.com.np';
+const baseURL = process.env.VYAGUTA_BASE_URL;
+if (!baseURL) throw new Error('Set VYAGUTA_BASE_URL in .env to the QA base URL (not kept in the repo). Never production.');
 
 export default defineConfig({
   timeout: 30_000,

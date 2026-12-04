@@ -8,7 +8,7 @@
 | **ID** | DEF-3 |
 | **Ticket** | VGU-13152 (Add New Issuer), epic VGU-13148 |
 | **Endpoints** | E3 `POST /api/core/certification-issuers`, E2 `GET /api/core/certification-issuers` |
-| **Environment** | QA, `https://qa.vyaguta.lftechnology.com.np` |
+| **Environment** | QA (`VYAGUTA_BASE_URL`; address not kept in this repo) |
 | **Found** | 2026-11-30, API test run 5, by reading the issuer back through E2 |
 | **Status** | Open. This repo doesn't record a Jira ticket for it yet |
 | **Severity** | High: silent data loss, and the API reports success (201 with the full name). How the UI shows it hasn't been checked |
